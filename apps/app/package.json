@@ -33,14 +33,14 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.13",
-    "@playwright/test": "^1.65.1",
+    "@babel/core": "^7.29.17",
+    "@playwright/test": "^1.65.2",
     "@react-native/jest-preset": "^0.87.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/react-hooks": "^8.0.1",
-    "@testing-library/react-native": "^14.1.0",
-    "@testing-library/user-event": "^14.6.13",
+    "@testing-library/react-native": "^14.1.1",
+    "@testing-library/user-event": "^14.6.14",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.2.18",
     "@types/react-dom": "~19.2.7",
