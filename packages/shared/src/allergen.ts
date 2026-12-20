@@ -534,6 +534,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   pescado: {
     terms: [
+      'pejerreyes',
       'vitel tone',
       'cornalito',
       'ceviche',
@@ -726,7 +727,17 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   altramuces: { terms: ['altramuz', 'lupino', 'lupin'] },
 }
 
-const norm = (s: string) => normalizeIngredientKey(s)
+const NORM_CACHE = new Map<string, string>()
+/** normalizeIngredientKey, memoized: a line is checked once per allergen and person. */
+const norm = (s: string) => {
+  let out = NORM_CACHE.get(s)
+  if (out === undefined) {
+    out = normalizeIngredientKey(s)
+    if (NORM_CACHE.size >= 10_000) NORM_CACHE.clear()
+    NORM_CACHE.set(s, out)
+  }
+  return out
+}
 
 /**
  * Phrases normalization would lose, matched on the accent-free, lowercased raw
@@ -903,18 +914,18 @@ export function ingredientHasAllergen(ingredientName: string, allergen: string):
   const hit = CACHE.get(cacheKey)
   if (hit !== undefined) return hit
   const result = detectAllergen(ingredientName, allergen)
-  if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value!)
+  // Start over when full: cheaper than evicting one entry per insert
+  if (CACHE.size >= CACHE_MAX) CACHE.clear()
   CACHE.set(cacheKey, result)
   return result
 }
 
 function detectAllergen(ingredientName: string, allergen: string): boolean {
-  const ing = norm(ingredientName)
   // A name made only of cooking words ("Tostadas") normalizes to nothing but
   // can still be a product: only a truly empty name says no
   if (!ingredientName.trim() || !allergen) return false
   const key = toAllergenKey(allergen)
-  if (!key) return hasPhrase(` ${ing} `, norm(allergen))
+  if (!key) return hasPhrase(` ${norm(ingredientName)} `, norm(allergen))
   // "Harina o premezcla sin TACC", "Puré sin leche con manteca": a free-from
   // label only covers its own part of the line, so each alternative or
   // addition is checked on its own and any of them is enough to warn.

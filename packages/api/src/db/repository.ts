@@ -392,7 +392,8 @@ export class RecipeRepository {
       .select()
       .from(schema.recipes)
       .where(and(...conditions))
-      .orderBy(desc(schema.recipes.createdAt))
+      // id breaks ties so paging (the export walks every page) never repeats or skips
+      .orderBy(desc(schema.recipes.createdAt), desc(schema.recipes.id))
       .limit(opts.limit)
       .offset(opts.offset)
 

@@ -133,7 +133,7 @@ describe('free-from labels and plural-only terms', () => {
 describe('ingredientHasAllergen cache', () => {
   it('stays correct after evicting old entries', () => {
     expect(ingredientHasAllergen('huevo', 'huevo')).toBe(true)
-    for (let i = 0; i < 5100; i++) ingredientHasAllergen(`${i} g de arroz`, 'gluten')
+    for (let i = 0; i < 10_100; i++) ingredientHasAllergen(`${i} g de arroz`, 'gluten')
     expect(ingredientHasAllergen('huevo', 'huevo')).toBe(true)
     expect(ingredientHasAllergen('arroz', 'huevo')).toBe(false)
   })
