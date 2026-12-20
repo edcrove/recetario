@@ -66,5 +66,5 @@ comes back. Record the date here when done.
 
 - Rate limits are in memory: fine for one instance; revisit before scaling out
   (decision log D-2026-09-30-10).
-- Backups: see the backups story (Railway Postgres snapshots + a tested restore).
+- Backups: turn on Railway's daily snapshots and keep your own dumps ([backups.md](backups.md)).
 - There is no CI deploy pipeline on purpose: deploy by hand first, automate later.
