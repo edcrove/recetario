@@ -209,6 +209,9 @@ importers:
       postgres:
         specifier: ^3.4.10
         version: 3.4.10
+      undici:
+        specifier: ^7.30.5
+        version: 7.30.5
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -249,6 +252,9 @@ importers:
       '@recetario/shared':
         specifier: workspace:*
         version: link:../shared
+      undici:
+        specifier: ^7.30.5
+        version: 7.30.5
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -9552,7 +9558,9 @@ snapshots:
       metro-runtime: 0.84.6
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.74.89': {}
 
@@ -10014,7 +10022,7 @@ snapshots:
       obug: 2.2.1
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 4.1.12(@types/node@26.6.11)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      vitest: 4.1.12(@types/node@22.20.7)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@7.3.8(@types/node@22.20.7)(jiti@2.6.1)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
   '@vitest/expect@4.1.12':
     dependencies:

@@ -1,4 +1,6 @@
 import { lookup } from 'node:dns/promises'
+import dns, { type LookupAddress } from 'node:dns'
+import { Agent, fetch as undiciFetch } from 'undici'
 
 // Ported from packages/mcp/src/tools/importRecipe.ts (the MCP server has no API
 // dependency): the same SSRF guard, plus a streamed size cap so a huge page is
@@ -47,8 +49,13 @@ export function isPrivateIp(raw: string): boolean {
   const v4 = mappedV4(ip)
   if (v4) return isPrivateV4(v4)
   return (
-    ip === '::' ||
-    ip === '::1' ||
+    ip.startsWith('::') || // unspecified, loopback and IPv4-compatible (::7f00:1)
+    ip.startsWith('64:ff9b:') || // NAT64: reaches any IPv4, private ones included
+    ip.startsWith('2002:') || // 6to4: same
+    ip.startsWith('fec') || // site-local (deprecated, still routed internally)
+    ip.startsWith('fed') ||
+    ip.startsWith('fee') ||
+    ip.startsWith('fef') ||
     ip.startsWith('fc') ||
     ip.startsWith('fd') ||
     ip.startsWith('fe8') ||
@@ -91,16 +98,42 @@ async function resolvesPublicly(raw: string): Promise<boolean> {
   }
 }
 
+type LookupCb = (err: Error | null, address: string | LookupAddress[], family?: number) => void
+
+/**
+ * DNS lookup for the actual connection: refuses if any address is private. The
+ * check before the request is not enough on its own, because a name with a
+ * zero TTL can answer a public IP first and 169.254.169.254 to the connection
+ * (DNS rebinding); this one runs on the very lookup the socket uses.
+ */
+export function publicOnlyLookup(hostname: string, options: { all?: boolean }, cb: LookupCb): void {
+  dns.lookup(hostname, { ...options, all: true, verbatim: true }, (err, addrs) => {
+    if (err) return cb(err, [])
+    const list = addrs as LookupAddress[]
+    if (list.length === 0 || list.some((a) => isPrivateIp(a.address)))
+      return cb(new Error('Refusing to fetch: only public https URLs are allowed'), [])
+    if (options.all) return cb(null, list)
+    const first = list[0]!
+    cb(null, first.address, first.family)
+  })
+}
+
+const pinned = new Agent({ connect: { lookup: publicOnlyLookup as never } })
+
 const MAX_REDIRECTS = 5
 
 /** Fetches with redirects followed by hand, re-validating every hop. */
-export async function safeFetch(url: string, signal: AbortSignal): Promise<Response> {
+export async function safeFetch(
+  url: string,
+  signal: AbortSignal,
+): Promise<Awaited<ReturnType<typeof undiciFetch>>> {
   let current = url
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!isSafeImportUrl(current) || !(await resolvesPublicly(current))) {
       throw new Error('Refusing to fetch: only public https URLs are allowed')
     }
-    const res = await fetch(current, {
+    const res = await undiciFetch(current, {
+      dispatcher: pinned,
       redirect: 'manual',
       signal,
       headers: { 'User-Agent': 'RecetarioBot/1.0', Accept: 'text/html' },
