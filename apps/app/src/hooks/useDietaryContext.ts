@@ -11,12 +11,15 @@ import { useProfile } from './useProfile'
  */
 export function useDietaryContext() {
   const { token, userId } = useAuth()
-  const { data: own } = useProfile()
-  const { data: households } = useQuery({
+  const { data: own, isError: profileFailed } = useProfile()
+  const { data: households, isError: householdsFailed } = useQuery({
     queryKey: ['households'],
     queryFn: () => api.households.mine(),
     enabled: !!token,
   })
   const diners = joinedDiners(households, userId)
-  return { profile: own ? withDiners(own, diners) : undefined, own, diners }
+  // If either failed, someone's allergies may be missing: callers must say so
+  // rather than show nothing, which would read as "safe"
+  const incomplete = profileFailed || householdsFailed
+  return { profile: own ? withDiners(own, diners) : undefined, own, diners, incomplete }
 }

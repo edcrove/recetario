@@ -50,6 +50,9 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'pan flauta',
+      'preparado para milanesa',
+      'mezcla para milanesa',
       'criollitas',
       'burgol',
       'couscous',
@@ -247,7 +250,20 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'galleton',
     ],
     except: [
-      'para milanesa',
+      // Raw cuts bought to bread at home, not the breading itself
+      'nalga para milanesa',
+      'carne para milanesa',
+      'peceto para milanesa',
+      'cuadrada para milanesa',
+      'bola de lomo para milanesa',
+      'pollo para milanesa',
+      'pechuga para milanesa',
+      'suprema para milanesa',
+      'cerdo para milanesa',
+      'ternera para milanesa',
+      'berenjena para milanesa',
+      'merluza para milanesa',
+      'pescado para milanesa',
       'pasta de aji',
       'pasta de miso',
       'pan de mantequita',
@@ -287,6 +303,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   leche: {
     terms: [
+      'mendicrim',
       'gorgonzola',
       'mozarela',
       'scamorza',
@@ -532,7 +549,23 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'budin',
       'mayo',
     ],
-    except: ['para milanesa', 'mayonesa vegana', 'huevo de lino'],
+    except: [
+      'nalga para milanesa',
+      'carne para milanesa',
+      'peceto para milanesa',
+      'cuadrada para milanesa',
+      'bola de lomo para milanesa',
+      'pollo para milanesa',
+      'pechuga para milanesa',
+      'suprema para milanesa',
+      'cerdo para milanesa',
+      'ternera para milanesa',
+      'berenjena para milanesa',
+      'merluza para milanesa',
+      'pescado para milanesa',
+      'mayonesa vegana',
+      'huevo de lino',
+    ],
   },
   pescado: {
     terms: [
@@ -697,7 +730,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
     ],
   },
   apio: { terms: ['apionabo', 'cubito de caldo', 'caldo en cubo', 'apio'] },
-  mostaza: { terms: ['mostaza', 'dijon'] },
+  mostaza: { terms: ['mostaza', 'dijon', 'savora'] },
   sulfitos: {
     terms: [
       'fruta abrillantada',

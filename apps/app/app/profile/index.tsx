@@ -221,6 +221,7 @@ export default function ProfileScreen() {
             placeholderTextColor={colors.inkSoft}
             style={s.nameInput}
             value={displayName}
+            maxLength={100}
             onChangeText={setDisplayName}
             autoFocus
             onSubmitEditing={() => updateMe.mutate({ displayName })}

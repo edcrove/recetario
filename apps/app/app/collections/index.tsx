@@ -73,6 +73,7 @@ export default function CollectionsScreen() {
           style={[s.input, { flex: 1 }]}
           placeholder="Nueva colección…"
           value={newName}
+          maxLength={50}
           onChangeText={setNewName}
         />
         <TouchableOpacity

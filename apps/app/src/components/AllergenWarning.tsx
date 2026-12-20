@@ -12,9 +12,14 @@ interface Props {
 
 export function AllergenWarning({ recipe }: Props) {
   const s = makeStyles(useThemeColors())
-  const { profile, own, diners } = useDietaryContext()
+  const { profile, own, diners, incomplete } = useDietaryContext()
 
-  if (!profile || !own) return null
+  const unchecked = incomplete ? (
+    <Text testID="allergen-unchecked" style={s.unchecked}>
+      ⚠️ No pudimos cargar las alergias del hogar: verificá la etiqueta de cada producto.
+    </Text>
+  ) : null
+  if (!profile || !own) return unchecked
 
   // "Maní (Sofi)": with diners in the household, say whom each one is for
   const forWhom = (restriction: string) => {
@@ -29,6 +34,7 @@ export function AllergenWarning({ recipe }: Props) {
   const hasAllergies = (profile.allergens ?? []).length > 0
 
   if (matchedAllergens.length + unmetDietary.length + unverifiedDietary.length === 0) {
+    if (unchecked) return unchecked
     if (!hasAllergies) return null
     return (
       <Text testID="allergen-disclaimer" style={s.note}>
@@ -40,6 +46,7 @@ export function AllergenWarning({ recipe }: Props) {
 
   return (
     <View testID="allergen-warning" style={s.container}>
+      {unchecked}
       {matchedAllergens.length > 0 && (
         <View style={s.row}>
           <Text style={s.icon}>⚠️</Text>
@@ -93,4 +100,12 @@ const makeStyles = (c: ThemeColors) =>
     bold: { fontWeight: '700' },
     caveat: { fontSize: 12, color: c.warningInk, fontStyle: 'italic', marginTop: 2 },
     note: { fontSize: 12, color: c.inkSoft, fontStyle: 'italic', marginVertical: 8 },
+    unchecked: {
+      fontSize: 13,
+      color: c.warningInk,
+      backgroundColor: c.warningSoft,
+      borderRadius: 8,
+      padding: 8,
+      marginVertical: 8,
+    },
   })

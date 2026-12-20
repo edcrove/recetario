@@ -159,6 +159,7 @@ export default function ConfiguratorScreen() {
               placeholderTextColor={colors.inkSoft}
               style={s.createInput}
               value={newName}
+              maxLength={100}
               onChangeText={setNewName}
               placeholder={newItemPlaceholder(tab)}
             />
@@ -285,6 +286,7 @@ export default function ConfiguratorScreen() {
                   placeholderTextColor={colors.inkSoft}
                   style={s.modalInput}
                   value={editName}
+                  maxLength={100}
                   onChangeText={setEditName}
                   autoFocus
                   placeholder="Nuevo nombre"

@@ -88,7 +88,7 @@ export function NutritionBar({
           label="Grasa"
           value={fat_g}
           unit="g"
-          color={colors.warning}
+          color={colors.warningInk}
           target={targets?.daily_fat_g}
         />
         {fiber_g != null && (

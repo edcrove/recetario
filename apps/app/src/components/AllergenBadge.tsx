@@ -18,8 +18,14 @@ interface Props {
 // and its absence reads as "safe" (Auditar 2026-10-05).
 export function AllergenBadge({ recipe, showLabel = false }: Props) {
   const c = useThemeColors()
-  const { profile, own, diners } = useDietaryContext()
+  const { profile, own, diners, incomplete } = useDietaryContext()
 
+  if (incomplete && showLabel)
+    return (
+      <View testID="allergen-badge-unchecked" style={[s.pill, { backgroundColor: c.warningSoft }]}>
+        <Text style={[s.label, { color: c.warningInk }]}>⚠️ Alergias del hogar sin revisar</Text>
+      </View>
+    )
   if (!profile || !own) return null
 
   const summary = conflictSummary(recipe, profile, (r) => whoFor(r, own, diners), allergenLabel)

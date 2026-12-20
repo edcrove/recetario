@@ -360,6 +360,7 @@ export default function CookModeScreen() {
               style={s.noteInput}
               placeholder="Agregar nota (opcional)"
               value={ratingNote}
+              maxLength={1000}
               onChangeText={setRatingNote}
               multiline
             />

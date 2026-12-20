@@ -33,6 +33,29 @@ describe('AllergenWarning', () => {
     mockHouseholds.mockReset().mockResolvedValue([])
   })
 
+  it('a failed household load says the diners could not be checked', async () => {
+    mockGetProfile.mockResolvedValue({ allergens: [], dietaryRestrictions: [] })
+    mockHouseholds.mockReset().mockRejectedValue(new Error('API 500: {}'))
+    wrap(<AllergenWarning recipe={recipe('Arroz')} />)
+    expect(await screen.findByTestId('allergen-unchecked')).toHaveTextContent(
+      'No pudimos cargar las alergias del hogar',
+    )
+  })
+
+  it('a failed profile load says so too, even with matches elsewhere', async () => {
+    mockGetProfile.mockRejectedValue(new Error('API 500: {}'))
+    wrap(<AllergenWarning recipe={recipe('Huevo')} />)
+    expect(await screen.findByTestId('allergen-unchecked')).toBeInTheDocument()
+  })
+
+  it('a failed household load still shows the warnings it could compute', async () => {
+    mockGetProfile.mockResolvedValue({ allergens: ['huevo'], dietaryRestrictions: [] })
+    mockHouseholds.mockReset().mockRejectedValue(new Error('API 500: {}'))
+    wrap(<AllergenWarning recipe={recipe('Huevo')} />)
+    expect(await screen.findByTestId('allergen-warning')).toHaveTextContent('Huevo')
+    expect(screen.getByTestId('allergen-unchecked')).toBeInTheDocument()
+  })
+
   it('warns about a hidden source and adds the label caveat', async () => {
     mockGetProfile.mockResolvedValue({ allergens: ['gluten'], dietaryRestrictions: [] })
     wrap(<AllergenWarning recipe={recipe('Arroz', 'Salsa de soja')} />)

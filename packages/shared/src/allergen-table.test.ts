@@ -657,6 +657,13 @@ const ROUND5: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
   ['1 kg de nalga para milanesas', 'gluten', false],
   ['1 kg de nalga para milanesas', 'huevo', false],
   ['Milanesas de nalga', 'gluten', true],
+  // Round 18: the breading mix still warns
+  ['1 sobre de preparado para milanesas', 'gluten', true],
+  ['Preparado para milanesas', 'huevo', true],
+  ['Mezcla para milanesas', 'gluten', true],
+  ['Rallado para milanesa', 'gluten', true],
+  ['1 kg de carne para milanesas', 'gluten', false],
+  ['1 cda de Savora', 'mostaza', true],
   // Too short to be a diminutive of anything
   ['Pito', 'gluten', false],
   ['Mantequilla de maní', 'leche', false],
