@@ -183,7 +183,9 @@ test.describe('Shopping list screen (/menu/shopping-list)', () => {
     await page.goto('/menu/shopping-list?weekStart=2025-01-06')
     await expect(page.getByText('‹ Menú')).toBeVisible({ timeout: 15000 })
     await page.getByText('‹ Menú').click()
-    await expect(page).toHaveURL(/\/menu/)
+    // Opened by URL there is no history: the link still lands on the planner
+    await expect(page).toHaveURL(/\/menu(\?.*)?$/)
+    await expect(page.getByTestId('menu-week-label')).toBeVisible()
   })
 })
 
