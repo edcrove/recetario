@@ -12,6 +12,21 @@ each entry against the code, the ADRs, `CLAUDE.md` and the Notion roadmap.
 
 ---
 
+## 2026-12-20 — Security workflow back to green
+
+### D-2026-12-20-1 · Patched transitive deps via overrides; two Expo CLI advisories accepted
+
+- **Decision**: root `pnpm.overrides` lift `shell-quote`, `cross-spawn`, `source-map-js`,
+  `node-forge`, `undici` and `ws` to their first patched versions, and every package that runs
+  Vitest declares `vite ^7.3.8` so the peer resolves to the patched release. GHSA-mrhx-c7xc-m3w5
+  (`zod` 3.x) and GHSA-qr28-fpjm-wq7f (`decode-uri-component` 0.2.x) go in `ignoreGhsas`.
+- **Why**: the Security workflow had failed on every run since 2026-10-05 (4 critical, 21 high).
+  The two accepted advisories only reach us through `expo > @expo/cli` (and `expo-router >
+query-string`), whose fixes are a major version away (`zod` 4, `decode-uri-component` 0.5);
+  forcing them would break the Expo CLI. They run at build time on our own inputs.
+- **Where it lives**: root `package.json`, the four `package.json` files with `vite`.
+- **Status**: revisit on the next Expo SDK upgrade; drop the ignores when `@expo/cli` moves to zod 4.
+
 ## 2026-10-03 — Security workflow
 
 ### D-2026-10-05-1 · Household diners: allergies and diets everyone in the household sees
