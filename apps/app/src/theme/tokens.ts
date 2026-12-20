@@ -42,7 +42,7 @@ export const lightColors: ThemeColors = {
   terracotta: '#B93E14',
   terracottaInk: '#FFF6F1',
   terracottaSoft: '#F7E8DF',
-  sage: '#5C7052',
+  sage: '#566A4C',
   sageSoft: '#E4EAE0',
   danger: '#B3261E',
   dangerSoft: '#F7DCDA',

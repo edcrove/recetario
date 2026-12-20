@@ -67,6 +67,8 @@ export default function HouseholdScreen() {
       void queryClient.invalidateQueries({ queryKey: ['households'] })
       setNewHouseholdName('')
     },
+    // The only way into households and diners: a failure must say so
+    onError: () => notify('No se pudo crear el hogar', 'Revisá tu conexión y probá de nuevo.'),
   })
 
   const inviteMember = useMutation({
@@ -202,6 +204,7 @@ export default function HouseholdScreen() {
             style={s.input}
             placeholder="ej. Familia García"
             value={newHouseholdName}
+            maxLength={100}
             onChangeText={setNewHouseholdName}
           />
           <TouchableOpacity
@@ -394,6 +397,7 @@ export default function HouseholdScreen() {
             style={s.input}
             placeholder="Nombre del nuevo hogar…"
             value={newHouseholdName}
+            maxLength={100}
             onChangeText={setNewHouseholdName}
           />
           <TouchableOpacity
@@ -462,7 +466,14 @@ const makeStyles = (c: ThemeColors) =>
     roleBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
     roleBadgeText: { color: c.surface, fontSize: 11, fontWeight: '700' },
     memberUserId: { fontSize: 14, color: c.ink, flex: 1 },
-    pending: { fontSize: 11, color: c.warning, fontWeight: '600' },
+    pending: {
+      fontSize: 12,
+      color: c.warningInk,
+      backgroundColor: c.warningSoft,
+      fontWeight: '600',
+      paddingHorizontal: 6,
+      borderRadius: 6,
+    },
     removeText: { color: c.danger, fontSize: 16, paddingHorizontal: 8 },
     inviteBox: { marginTop: 12, borderTopWidth: 1, borderColor: c.line, paddingTop: 12 },
     hint: { fontSize: 12, color: c.inkSoft, marginBottom: 8, lineHeight: 17 },

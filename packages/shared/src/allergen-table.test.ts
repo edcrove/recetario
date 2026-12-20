@@ -651,6 +651,12 @@ const ROUND5: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
   ['1 caja de bastoncitos de merluza congelados', 'gluten', true],
   ['Formitas de pollo', 'gluten', true],
   ['Filet de merluza', 'gluten', false],
+  // Round 17
+  ['Bocadito de pollo', 'gluten', true],
+  ['Bastones de pescado congelados', 'gluten', true],
+  ['1 kg de nalga para milanesas', 'gluten', false],
+  ['1 kg de nalga para milanesas', 'huevo', false],
+  ['Milanesas de nalga', 'gluten', true],
   // Too short to be a diminutive of anything
   ['Pito', 'gluten', false],
   ['Mantequilla de maní', 'leche', false],

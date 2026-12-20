@@ -247,6 +247,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'galleton',
     ],
     except: [
+      'para milanesa',
       'pasta de aji',
       'pasta de miso',
       'pan de mantequita',
@@ -531,7 +532,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'budin',
       'mayo',
     ],
-    except: ['mayonesa vegana', 'huevo de lino'],
+    except: ['para milanesa', 'mayonesa vegana', 'huevo de lino'],
   },
   pescado: {
     terms: [
@@ -756,6 +757,11 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
     'formitas de merluza',
     'formitas de pollo',
     'bocaditos de pollo',
+    'bocadito de pollo',
+    'formita de merluza',
+    'formita de pollo',
+    'bastones de pescado',
+    'baston de pescado',
     'sandwiches',
     'cookies',
     'bastones de muzzarella',
