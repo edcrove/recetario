@@ -4,7 +4,7 @@ import {
   HouseholdDinerInputSchema,
   HouseholdDinerUpdateSchema,
   ALLERGENS,
-  toAllergenKey,
+  toAllergenKeys,
   HouseholdDinerSchema,
   HouseholdMemberSchema,
   HouseholdSchema,
@@ -267,7 +267,7 @@ const dinerUpdateBody = {
 
 /** Allergens nobody recognises ("pescadoo") would never warn anyone: refuse them. */
 function unknownAllergenError(allergens: readonly string[] | undefined): string | null {
-  const unknown = (allergens ?? []).filter((a) => toAllergenKey(a) === null)
+  const unknown = (allergens ?? []).filter((a) => toAllergenKeys(a).length === 0)
   return unknown.length > 0
     ? `Unknown allergen: ${unknown.join(', ')}. Use one of: ${ALLERGENS.join(', ')}`
     : null

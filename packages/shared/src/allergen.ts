@@ -922,8 +922,6 @@ const ALLERGEN_ALIASES: Record<string, Allergen> = {
   trigo: 'gluten',
   celiaquia: 'gluten',
   huevos: 'huevo',
-  marisco: 'crustaceos',
-  mariscos: 'crustaceos',
   crustaceo: 'crustaceos',
   molusco: 'moluscos',
   cacahuate: 'mani',
@@ -947,6 +945,21 @@ for (const a of ALLERGENS) {
   KEY_BY_NAME.set(norm(ALLERGEN_LABELS[a]), a)
 }
 for (const [alias, a] of Object.entries(ALLERGEN_ALIASES)) KEY_BY_NAME.set(norm(alias), a)
+
+// Everyday names that cover two allergens: "mariscos" means shrimp and also
+// mussels, squid or clams, so it warns for both (never only crustaceans).
+const MULTI_ALIASES: Record<string, Allergen[]> = {
+  marisco: ['crustaceos', 'moluscos'],
+  mariscos: ['crustaceos', 'moluscos'],
+}
+
+/** Every allergen key a stored name stands for ("mariscos" → crustaceans and molluscs). */
+export function toAllergenKeys(value: string): Allergen[] {
+  const multi = MULTI_ALIASES[norm(value)]
+  if (multi) return multi
+  const key = toAllergenKey(value)
+  return key ? [key] : []
+}
 
 /** Maps a key, label or common Spanish name ("maní", "lácteos", "nueces") to its key. */
 export function toAllergenKey(value: string): Allergen | null {
@@ -997,6 +1010,8 @@ function detectAllergen(ingredientName: string, allergen: string): boolean {
   // A name made only of cooking words ("Tostadas") normalizes to nothing but
   // can still be a product: only a truly empty name says no
   if (!ingredientName.trim() || !allergen) return false
+  const multi = MULTI_ALIASES[norm(allergen)]
+  if (multi) return multi.some((k) => detectAllergen(ingredientName, k))
   const key = toAllergenKey(allergen)
   if (!key) return hasPhrase(` ${norm(ingredientName)} `, norm(allergen))
   // "Harina o premezcla sin TACC", "Puré sin leche con manteca": a free-from
@@ -1224,5 +1239,12 @@ function partHasAllergen(ingredientName: string, key: Allergen, depth = 0): bool
  * duplicates removed.
  */
 export function normalizeAllergens(values: readonly string[]): string[] {
-  return [...new Set(values.map((v) => toAllergenKey(v) ?? v))]
+  return [
+    ...new Set(
+      values.flatMap((v) => {
+        const keys = toAllergenKeys(v)
+        return keys.length > 0 ? keys : [v]
+      }),
+    ),
+  ]
 }

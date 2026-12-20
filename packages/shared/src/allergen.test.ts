@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   ingredientHasAllergen,
   toAllergenKey,
+  toAllergenKeys,
   allergenLabel,
   normalizeAllergens,
   ALLERGENS,
@@ -27,7 +28,9 @@ describe('toAllergenKey / allergenLabel', () => {
     expect(toAllergenKey('Lácteos')).toBe('leche')
     expect(toAllergenKey('nueces')).toBe('frutos_secos')
     expect(toAllergenKey('Frutos secos')).toBe('frutos_secos')
-    expect(toAllergenKey('mariscos')).toBe('crustaceos')
+    // "mariscos" stands for two allergens: no single key (see toAllergenKeys)
+    expect(toAllergenKey('mariscos')).toBeNull()
+    expect(toAllergenKeys('mariscos')).toEqual(['crustaceos', 'moluscos'])
     expect(toAllergenKey('TACC')).toBe('gluten')
     expect(toAllergenKey('Gluten (TACC)')).toBe('gluten')
     expect(toAllergenKey('kiwi')).toBeNull()
