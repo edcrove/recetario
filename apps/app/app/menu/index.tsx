@@ -392,7 +392,7 @@ const makeStyles = (c: ThemeColors) =>
       borderBottomWidth: 1,
       borderBottomColor: c.line,
     },
-    navBtn: { paddingVertical: 6, paddingHorizontal: 12 },
+    navBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 12 },
     navBtnText: { color: c.terracotta, fontWeight: '600' },
     weekLabel: { fontWeight: '600', fontSize: 15, fontFamily: fonts.display, color: c.ink },
     shoppingBtn: {
@@ -449,7 +449,14 @@ const makeStyles = (c: ThemeColors) =>
       paddingVertical: 8,
       paddingRight: 10,
     },
-    entryChipInner: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    entryChipInner: {
+      flex: 1,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 44,
+    },
     entryName: { flex: 1, fontSize: 13, fontWeight: '600', color: c.terracotta },
     entrySkipped: { color: c.inkSoft, textDecorationLine: 'line-through' },
     statusRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
@@ -463,9 +470,9 @@ const makeStyles = (c: ThemeColors) =>
     },
     statusBtnText: { color: c.ink, fontWeight: '600' },
     entryServings: { fontSize: 11, color: c.terracotta, fontWeight: '500' },
-    removeChipBtn: { paddingHorizontal: 8, paddingVertical: 4 },
-    removeChipText: { color: c.danger, fontWeight: '700', fontSize: 12 },
-    addSlotBtn: { paddingVertical: 4 },
+    removeChipBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    removeChipText: { color: c.danger, fontWeight: '700', fontSize: 16 },
+    addSlotBtn: { minHeight: 44, justifyContent: 'center' },
     addSlotText: { color: c.terracotta, fontSize: 13 },
     // Modal
     modalOverlay: {

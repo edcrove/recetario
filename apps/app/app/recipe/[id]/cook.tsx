@@ -328,7 +328,12 @@ export default function CookModeScreen() {
       </View>
 
       {/* Rating modal shown after finishing */}
-      <Modal visible={showRating} transparent animationType="slide">
+      <Modal
+        visible={showRating}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowRating(false)}
+      >
         <View style={s.modalOverlay}>
           <View style={s.modalCard}>
             <Text style={s.modalTitle}>¿Cómo salió?</Text>
@@ -336,7 +341,15 @@ export default function CookModeScreen() {
 
             <View style={s.stars}>
               {[1, 2, 3, 4, 5].map((star) => (
-                <TouchableOpacity key={star} onPress={() => setRating(star)}>
+                <TouchableOpacity
+                  key={star}
+                  testID={`cook-rating-star-${star}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${star} de 5`}
+                  accessibilityState={{ selected: rating === star }}
+                  style={s.starBtn}
+                  onPress={() => setRating(star)}
+                >
                   <Text style={[s.star, rating !== null && star <= rating && s.starActive]}>★</Text>
                 </TouchableOpacity>
               ))}
@@ -368,7 +381,16 @@ export default function CookModeScreen() {
               disabled={logSessionMutation.isPending}
               onPress={() => logSessionMutation.mutate(false)}
             >
-              <Text style={s.skipText}>Omitir</Text>
+              <Text style={s.skipText}>Terminar sin calificar</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              testID="cook-rating-back"
+              style={s.skipBtn}
+              disabled={logSessionMutation.isPending}
+              onPress={() => setShowRating(false)}
+            >
+              <Text style={s.skipText}>Volver a la receta</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -467,8 +489,11 @@ const makeStyles = (c: ThemeColors) =>
     },
     timerChipDone: { color: c.danger },
     timerBtn: {
-      paddingHorizontal: 12,
-      paddingVertical: 6,
+      paddingHorizontal: 16,
+      minHeight: 44,
+      minWidth: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
       backgroundColor: c.sand,
       borderRadius: 8,
     },
@@ -510,7 +535,8 @@ const makeStyles = (c: ThemeColors) =>
     },
     modalSub: { fontSize: 14, color: c.inkSoft, textAlign: 'center', marginBottom: 20 },
     stars: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 20 },
-    star: { fontSize: 40, color: c.line },
+    starBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    star: { fontSize: 40, color: c.inkSoft },
     starActive: { color: c.warning },
     noteInput: {
       borderWidth: 1,
@@ -533,6 +559,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     modalBtnDisabled: { opacity: 0.6 },
     modalBtnText: { color: c.surface, fontSize: 16, fontWeight: '700' },
-    skipBtn: { alignItems: 'center', paddingVertical: 8 },
+    skipBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
     skipText: { color: c.inkSoft, fontSize: 14 },
   })

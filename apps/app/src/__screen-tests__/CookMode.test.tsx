@@ -156,6 +156,16 @@ describe('CookModeScreen step timer (tap-to-start)', () => {
     expect(stopSpeech).toHaveBeenCalled()
   })
 
+  it('"Volver a la receta" closes the sheet without logging anything', async () => {
+    wrap()
+    fireEvent.click(await screen.findByTestId('cook-next'))
+    fireEvent.click(screen.getByTestId('cook-finish'))
+    fireEvent.click(await screen.findByTestId('cook-rating-back'))
+    await waitFor(() => expect(screen.queryByTestId('cook-rating-back')).toBeNull())
+    expect(mockLog).not.toHaveBeenCalled()
+    expect(screen.getByTestId('cook-finish')).toBeInTheDocument()
+  })
+
   it('skipping the rating still logs the session, unrated', async () => {
     wrap()
     fireEvent.click(await screen.findByTestId('cook-next'))
