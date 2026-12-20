@@ -29,35 +29,49 @@ const WORD_NUMBERS: Record<string, number> = {
 
 const NUM = String.raw`(\d+(?:[.,]\d+)?|${Object.keys(WORD_NUMBERS).join('|')})`
 const UNIT = String.raw`(segundos?|seg|minutos?|mins?|horas?|hs|h)`
-// "10 minutos", "10 a 15 min", "10-15 min", "1 hora y media", "media hora"
+const END = String.raw`(?![\p{L}])`
+// "10 minutos", "10 a 15 min", "10-15 min", "media hora"
 const TIME = new RegExp(
-  String.raw`(?:^|[^\p{L}\d])${NUM}(?:\s*(?:a|-|–|o)\s*${NUM})?\s*${UNIT}(\s+y\s+media)?(?![\p{L}])`,
+  String.raw`(?:^|[^\p{L}\d])${NUM}(?:\s*(?:a|-|–|o)\s*${NUM})?\s*${UNIT}${END}`,
   'iu',
 )
+// What may follow the first time: "y media", "y cuarto", "30 min", "y 15 minutos",
+// a bare "30" after hours ("1h30"), or the far end of a range ("1 hora a 2 horas")
+const HALF = /^\s+y\s+(media|cuarto)(?![\p{L}])/iu
+const MORE = new RegExp(String.raw`^\s*(?:y\s+)?${NUM}\s*${UNIT}${END}`, 'iu')
+const BARE_MINUTES = /^(\d{1,2})(?!\d)(?![\p{L}])/u
+const RANGE_END = new RegExp(String.raw`^\s*(?:a|-|–|o)\s*${NUM}\s*${UNIT}${END}`, 'iu')
 
 function toNumber(raw: string): number {
   const word = WORD_NUMBERS[raw.toLowerCase()]
   return word ?? Number(raw.replace(',', '.'))
 }
 
+const unitSeconds = (unit: string) => UNIT_SECONDS[unit.toLowerCase()]!
+
 /**
- * The first time written in a step ("hornear 25 minutos", "10 a 15 min" → the longer end,
- * "1 hora y media"), in seconds, so cook mode can offer a timer when the recipe has no
- * explicit duration. Null when the text names no time.
+ * The first time written in a step, in seconds, so cook mode can offer a timer
+ * when the recipe has no explicit duration: "hornear 25 minutos", "10 a 15 min"
+ * and "1 hora a 2 horas" (the longer end), "1 hora y media", "una hora y cuarto",
+ * "1 h 30 min", "1h30". Null when the text names no time.
  */
 export function timeInText(text: string): number | null {
   const m = TIME.exec(text)
   if (!m) return null
-  const [, first, second, unit, andHalf] = m as unknown as [
-    string,
-    string,
-    string | undefined,
-    string,
-    string | undefined,
-  ]
-  const amount = Math.max(toNumber(first), second ? toNumber(second) : 0) + (andHalf ? 0.5 : 0)
-  const seconds = Math.round(amount * UNIT_SECONDS[unit.toLowerCase()]!)
-  return seconds > 0 ? seconds : null
+  const [whole, first, second, unit] = m as unknown as [string, string, string | undefined, string]
+  let seconds = Math.max(toNumber(first), second ? toNumber(second) : 0) * unitSeconds(unit)
+  const rest = text.slice(m.index + whole.length)
+  const range = RANGE_END.exec(rest)
+  const half = HALF.exec(rest)
+  const more = MORE.exec(rest)
+  const bare = unitSeconds(unit) === 3600 ? BARE_MINUTES.exec(rest) : null
+  if (range) seconds = Math.max(seconds, toNumber(range[1]!) * unitSeconds(range[2]!))
+  else if (half) seconds += (half[1]!.toLowerCase() === 'media' ? 0.5 : 0.25) * unitSeconds(unit)
+  else if (more && unitSeconds(more[2]!) < unitSeconds(unit))
+    seconds += toNumber(more[1]!) * unitSeconds(more[2]!)
+  else if (bare) seconds += Number(bare[1]) * 60
+  const rounded = Math.round(seconds)
+  return rounded > 0 ? rounded : null
 }
 
 /** A step's timer: its explicit duration, else the time its text mentions. */

@@ -13,6 +13,14 @@ describe('timeInText', () => {
     ['Cocinar un minuto más', 60],
     ['Hornear 1,5 horas', 5400],
     ['Freír tres minutos por lado', 180],
+    ['Hornear 1 h 30 min', 5400],
+    ['Hornear 1h30', 5400],
+    ['Cocinar 1 hora 15 minutos', 4500],
+    ['Cocinar 1 hora y 15 minutos', 4500],
+    ['Hornear una hora y cuarto', 4500],
+    ['Hornear 1 hora a 2 horas', 7200],
+    ['Hervir 2 minutos 30 segundos', 150],
+    ['Hornear 1 h a 180 grados', 3600],
   ])('%s → %i s', (text, seconds) => {
     expect(timeInText(text)).toBe(seconds)
   })
