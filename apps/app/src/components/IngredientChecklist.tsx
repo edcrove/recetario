@@ -75,7 +75,7 @@ const makeStyles = (c: ThemeColors) =>
       height: 24,
       borderRadius: 6,
       borderWidth: 2,
-      borderColor: c.line,
+      borderColor: c.inkSoft,
       justifyContent: 'center',
       alignItems: 'center',
       marginTop: 1,

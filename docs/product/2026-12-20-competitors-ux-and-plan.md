@@ -87,7 +87,8 @@ Fixed after that review:
   the menu's shopping-list button are quiet outlined buttons (sage was being used against its
   meaning).
 - **Allergy UI has its own tokens:** `allergen`/`allergenSoft`/`allergenInk` (red, as the spec
-  reserves red for allergens and destructive actions), used by the allergy pill, the recipe
+  reserves red for allergens and destructive actions; `danger` red still marks errors, deletions
+  and the timer-done alert), used by the allergy pill, the recipe
   warning and Heladera; amber stays for cautions, and the config delete action no longer
   borrows the allergy look.
 
@@ -106,7 +107,7 @@ emoji as icons, Fraunces not bundled, plain empty states, no dish-type placehold
 | 4   | Recipe photos (storage + upload + cards)                                                                  | Top table-stakes gap; makes lists scannable        | Agent, needs a storage decision |
 | 5   | Bottom tab bar + one header system                                                                        | Fixes most remaining UX debt at once               | Agent                           |
 | 6   | Share-sheet import (PWA share target → agent import)                                                      | How people actually save recipes                   | Agent                           |
-| 7   | Tap-a-time step timers, several timers at once                                                            | Best-in-class cook mode                            | Agent                           |
+| 7   | Tap a time in a step to start its timer (several timers already run at once)                              | Best-in-class cook mode                            | Agent                           |
 | 8   | Offline read of recipes and the week's list                                                               | Kitchens and supermarkets have bad signal          | Agent                           |
 
 Allergy detection stays name-based by design (the app says so): new vocabulary should keep coming
