@@ -276,14 +276,15 @@ export default function CookModeScreen() {
         ))}
       </View>
 
+      {/* Same allergy notice as the recipe screen, on both tabs: cooks often only open this one */}
+      {recipe && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <AllergenWarning recipe={recipe} />
+        </View>
+      )}
+
       {tab === 'ingredients' ? (
         <View style={{ flex: 1 }}>
-          {/* Same allergy notice as the recipe screen: cooks often only open this one */}
-          {recipe && (
-            <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-              <AllergenWarning recipe={recipe} />
-            </View>
-          )}
           <IngredientChecklist
             ingredients={recipe?.ingredients ?? []}
             baseServings={recipe?.servings ?? 1}

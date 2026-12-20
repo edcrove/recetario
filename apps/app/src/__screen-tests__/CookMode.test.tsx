@@ -105,7 +105,7 @@ describe('CookModeScreen step timer (tap-to-start)', () => {
     await waitFor(() => expect(screen.queryByTestId('cook-timer')).not.toBeInTheDocument())
   })
 
-  it('warns about the household allergies above the ingredients', async () => {
+  it('warns about the household allergies on both tabs', async () => {
     mockProfile.mockResolvedValueOnce({ allergens: ['huevo'], dietaryRestrictions: [] })
     mockGet.mockResolvedValue({
       id: 'r1',
@@ -118,8 +118,10 @@ describe('CookModeScreen step timer (tap-to-start)', () => {
       steps: [{ text: 'Batir.' }],
     })
     wrap()
-    fireEvent.click(await screen.findByText('Ingredientes'))
+    // Visible on the steps tab it opens on, and on the ingredients tab
     expect(await screen.findByTestId('allergen-warning')).toHaveTextContent('Huevo')
+    fireEvent.click(screen.getByText('Ingredientes'))
+    expect(screen.getByTestId('allergen-warning')).toHaveTextContent('Huevo')
   })
 
   it('offers a timer for the time a step names in its text', async () => {
