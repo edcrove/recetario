@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_SERVINGS } from './schema.js'
 
 export const MenuSlotSchema = z.enum(['Desayuno', 'Almuerzo', 'Merienda', 'Cena', 'Snacks/Otros'])
 export type MenuSlot = z.infer<typeof MenuSlotSchema>
@@ -20,7 +21,7 @@ export const MenuEntrySchema = z.object({
   // menu entry (see 2026-07-03 audit finding). recipeName still resolves via
   // the recipeTitle snapshot taken when the entry was created.
   recipeId: z.uuid().nullable(),
-  servings: z.number().int().positive(),
+  servings: z.number().int().positive().max(MAX_SERVINGS),
   recipeName: z.string().optional(),
   status: MenuEntryStatusSchema.default('planned'),
   createdAt: z.string().datetime(),
@@ -33,7 +34,7 @@ export const CreateMenuEntrySchema = z.object({
   slot: MenuSlotSchema,
   recipeId: z.uuid(),
   // Omitted: the planner's default portions (see MenuRepository.upsert)
-  servings: z.number().int().positive().optional(),
+  servings: z.number().int().positive().max(MAX_SERVINGS).optional(),
 })
 export type CreateMenuEntry = z.infer<typeof CreateMenuEntrySchema>
 

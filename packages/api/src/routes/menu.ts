@@ -1,6 +1,7 @@
 import { createRouter } from './router.js'
 import { createRoute as defineRoute, z } from '@hono/zod-openapi'
 import {
+  MAX_SERVINGS,
   MenuEntrySchema,
   MenuSlotSchema,
   MenuEntryStatusSchema,
@@ -151,7 +152,7 @@ const patchMenuEntryRoute = defineRoute({
         'application/json': {
           schema: z
             .object({
-              servings: z.number().int().min(1).optional(),
+              servings: z.number().int().min(1).max(MAX_SERVINGS).optional(),
               status: MenuEntryStatusSchema.optional(),
             })
             .refine((b) => b.servings !== undefined || b.status !== undefined, {
