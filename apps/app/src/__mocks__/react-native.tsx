@@ -173,3 +173,6 @@ export const Platform = {
   select: (obj: Record<string, unknown>) => obj.ios ?? obj.default,
 }
 export const useColorScheme = () => 'light' as const
+
+// Native-only chrome: nothing to render in jsdom
+export const StatusBar = () => null

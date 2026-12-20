@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
+  StatusBar,
   ActivityIndicator,
   Modal,
   TextInput,
@@ -174,6 +175,8 @@ export default function CookModeScreen() {
 
   return (
     <SafeAreaView style={s.container}>
+      {/* Light icons over the always-dark cook screen */}
+      <StatusBar barStyle="light-content" />
       <View style={s.topBar}>
         <TouchableOpacity
           testID="cook-exit"
