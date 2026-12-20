@@ -40,3 +40,16 @@ export function dayTitle(isoDate: string, todayIso: string): string {
   const label = formatDate(isoDate)
   return isoDate === todayIso ? `Hoy · ${label}` : label
 }
+
+/** "14–20 dic", or "29 dic – 4 ene" when the week spans two months. */
+export function weekRangeLabel(weekStartIso: string): string {
+  const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+    new Date(iso + 'T00:00:00Z')
+      .toLocaleDateString('es-AR', { ...opts, timeZone: 'UTC' })
+      .replace('.', '')
+  const end = addDays(weekStartIso, 6)
+  const sameMonth = weekStartIso.slice(0, 7) === end.slice(0, 7)
+  return sameMonth
+    ? `${fmt(weekStartIso, { day: 'numeric' })}–${fmt(end, { day: 'numeric', month: 'short' })}`
+    : `${fmt(weekStartIso, { day: 'numeric', month: 'short' })} – ${fmt(end, { day: 'numeric', month: 'short' })}`
+}

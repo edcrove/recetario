@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   View,
   Text,
@@ -14,7 +14,13 @@ import { api } from '../../src/api/client'
 import { ErrorState } from '../../src/components/ErrorState'
 import { invalidateMenuWeek } from '../../src/utils/menuCache'
 import type { MenuEntry, MenuSlot } from '@recetario/shared'
-import { getWeekStart, addDays, formatDate, dayTitle, localIsoDate } from '../../src/utils/weekMath'
+import {
+  getWeekStart,
+  addDays,
+  dayTitle,
+  localIsoDate,
+  weekRangeLabel,
+} from '../../src/utils/weekMath'
 import { buildEntryMap } from '../../src/utils/menuLogic'
 import { confirmAsync, notify } from '../../src/utils/platformAlert'
 import { useIsViewer } from '../../src/hooks/useIsViewer'
@@ -39,6 +45,10 @@ export default function MenuWeekScreen() {
   const { userId } = useAuth()
   const canEdit = (entry: MenuEntry) => !isViewer && entry.ownerId === userId
   const [weekStart, setWeekStart] = useState(() => getWeekStart(new Date()))
+  // Open the current week at today, not at Monday (on a Sunday it was the last card)
+  const scrollRef = useRef<ScrollView>(null)
+  const todayY = useRef<number | null>(null)
+  const scrolledFor = useRef<string | null>(null)
   const today = localIsoDate(new Date())
   const [editing, setEditing] = useState<MenuEntry | null>(null)
   const [editServings, setEditServings] = useState(1)
@@ -90,6 +100,16 @@ export default function MenuWeekScreen() {
   })
 
   const entryMap = buildEntryMap(entries)
+  const currentWeek = getWeekStart(new Date())
+  useEffect(() => {
+    if (isLoading || weekStart !== currentWeek || scrolledFor.current === weekStart) return
+    const id = setTimeout(() => {
+      if (todayY.current === null) return
+      scrolledFor.current = weekStart
+      scrollRef.current?.scrollTo?.({ y: Math.max(0, todayY.current - 8), animated: false })
+    }, 0)
+    return () => clearTimeout(id)
+  })
 
   // The week's dishes, loaded once each (and shared with the recipe screen's
   // cache), so every chip can warn about allergens for whoever eats at the table.
@@ -121,15 +141,27 @@ export default function MenuWeekScreen() {
   if (error) return <ErrorState message="Error al cargar el menú" onRetry={() => void refetch()} />
 
   return (
-    <ScrollView style={s.container}>
+    <ScrollView ref={scrollRef} style={s.container}>
       {/* Week nav */}
       <View style={s.nav}>
         <TouchableOpacity onPress={() => setWeekStart(addDays(weekStart, -7))} style={s.navBtn}>
           <Text style={s.navBtnText}>‹ Anterior</Text>
         </TouchableOpacity>
-        <Text testID="menu-week-label" style={s.weekLabel}>
-          {formatDate(weekStart)}
-        </Text>
+        <View style={s.weekLabelBox}>
+          <Text testID="menu-week-label" style={s.weekLabel}>
+            {weekRangeLabel(weekStart)}
+          </Text>
+          {weekStart !== currentWeek && (
+            <TouchableOpacity
+              testID="menu-this-week"
+              accessibilityRole="button"
+              style={s.thisWeekBtn}
+              onPress={() => setWeekStart(currentWeek)}
+            >
+              <Text style={s.navBtnText}>Ir a esta semana</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         <TouchableOpacity onPress={() => setWeekStart(addDays(weekStart, 7))} style={s.navBtn}>
           <Text style={s.navBtnText}>Siguiente ›</Text>
         </TouchableOpacity>
@@ -151,89 +183,116 @@ export default function MenuWeekScreen() {
           key={day}
           testID={`menu-day-${day}`}
           aria-current={day === today ? 'date' : undefined}
+          onLayout={day === today ? (e) => (todayY.current = e.nativeEvent.layout.y) : undefined}
           style={[s.dayCard, day === today && s.dayCardToday]}
         >
           <Text style={[s.dayTitle, day === today && s.dayTitleToday]}>{dayTitle(day, today)}</Text>
           <DayNutritionSummary date={day} />
-          {SLOTS.map((slot) => {
-            const slotEntries = entryMap.get(`${day}::${slot}`) ?? []
-            return (
-              <View key={slot} style={s.slotRow}>
-                <Text style={s.slotLabel}>{slot}</Text>
-                <View style={s.slotContent}>
-                  {slotEntries.map((entry, i) =>
-                    entry.recipeId ? (
-                      <View key={entry.id} style={s.entryChip}>
-                        <TouchableOpacity
-                          testID={`menu-entry-${day}-${slot}-${entry.recipeId}`}
-                          accessibilityRole="button"
-                          accessibilityHint="Abre el plato: ver receta, cocinar o cambiar porciones"
-                          style={s.entryChipInner}
-                          onPress={() => openEdit(entry)}
-                        >
-                          <Text
-                            style={[s.entryName, entry.status === 'skipped' && s.entrySkipped]}
-                            numberOfLines={1}
-                          >
-                            {entry.status === 'cooked' ? '✓ ' : ''}
-                            {entry.recipeName ?? 'Receta'}
-                          </Text>
-                          <Text style={s.entryServings}>{entry.servings} porc.</Text>
-                          {recipesById.get(entry.recipeId) && (
-                            <AllergenBadge recipe={recipesById.get(entry.recipeId)!} showLabel />
-                          )}
-                        </TouchableOpacity>
-                        {canEdit(entry) && (
+          {SLOTS.filter((slot) => (entryMap.get(`${day}::${slot}`) ?? []).length > 0).map(
+            (slot) => {
+              const slotEntries = entryMap.get(`${day}::${slot}`) ?? []
+              return (
+                <View key={slot} style={s.slotRow}>
+                  <Text style={s.slotLabel}>{slot}</Text>
+                  <View style={s.slotContent}>
+                    {slotEntries.map((entry, i) =>
+                      entry.recipeId ? (
+                        <View key={entry.id} style={s.entryChip}>
                           <TouchableOpacity
-                            testID={`menu-remove-${day}-${slot}-${entry.recipeId}`}
+                            testID={`menu-entry-${day}-${slot}-${entry.recipeId}`}
                             accessibilityRole="button"
-                            accessibilityLabel="Quitar del menú"
-                            style={s.removeChipBtn}
-                            onPress={async () => {
-                              const ok = await confirmAsync(
-                                'Quitar del menú',
-                                `¿Quitar "${entry.recipeName ?? 'Receta'}" de ${slot.toLowerCase()}?`,
-                              )
-                              if (ok)
-                                removeMutation.mutate({
-                                  date: day,
-                                  slot,
-                                  recipeId: entry.recipeId!,
-                                })
-                            }}
+                            accessibilityHint="Abre el plato: ver receta, cocinar o cambiar porciones"
+                            style={s.entryChipInner}
+                            onPress={() => openEdit(entry)}
                           >
-                            <Text style={s.removeChipText}>✕</Text>
+                            <Text
+                              style={[s.entryName, entry.status === 'skipped' && s.entrySkipped]}
+                              numberOfLines={1}
+                            >
+                              {entry.status === 'cooked' ? '✓ ' : ''}
+                              {entry.recipeName ?? 'Receta'}
+                            </Text>
+                            <Text style={s.entryServings}>{entry.servings} porc.</Text>
+                            {recipesById.get(entry.recipeId) && (
+                              <AllergenBadge recipe={recipesById.get(entry.recipeId)!} showLabel />
+                            )}
                           </TouchableOpacity>
-                        )}
-                      </View>
-                    ) : (
-                      // Recipe was deleted since this entry was planned — show the
-                      // title snapshot read-only instead of losing the entry.
-                      <View key={`orphan-${i}`} style={[s.entryChip, s.entryChipOrphan]}>
-                        <Text style={s.entryName} numberOfLines={1}>
-                          {entry.recipeName ?? 'Receta eliminada'} (eliminada)
-                        </Text>
-                      </View>
-                    ),
-                  )}
-                  {!isViewer && (
-                    <TouchableOpacity
-                      testID={`menu-add-${day}-${slot}`}
-                      style={s.addSlotBtn}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/menu/pick',
-                          params: { date: day, slot, weekStart },
-                        } as never)
-                      }
-                    >
-                      <Text style={s.addSlotText}>+ Agregar</Text>
-                    </TouchableOpacity>
-                  )}
+                          {canEdit(entry) && (
+                            <TouchableOpacity
+                              testID={`menu-remove-${day}-${slot}-${entry.recipeId}`}
+                              accessibilityRole="button"
+                              accessibilityLabel="Quitar del menú"
+                              style={s.removeChipBtn}
+                              onPress={async () => {
+                                const ok = await confirmAsync(
+                                  'Quitar del menú',
+                                  `¿Quitar "${entry.recipeName ?? 'Receta'}" de ${slot.toLowerCase()}?`,
+                                )
+                                if (ok)
+                                  removeMutation.mutate({
+                                    date: day,
+                                    slot,
+                                    recipeId: entry.recipeId!,
+                                  })
+                              }}
+                            >
+                              <Text style={s.removeChipText}>✕</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      ) : (
+                        // Recipe was deleted since this entry was planned — show the
+                        // title snapshot read-only instead of losing the entry.
+                        <View key={`orphan-${i}`} style={[s.entryChip, s.entryChipOrphan]}>
+                          <Text style={s.entryName} numberOfLines={1}>
+                            {entry.recipeName ?? 'Receta eliminada'} (eliminada)
+                          </Text>
+                        </View>
+                      ),
+                    )}
+                    {!isViewer && (
+                      <TouchableOpacity
+                        testID={`menu-add-${day}-${slot}`}
+                        style={s.addSlotBtn}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/menu/pick',
+                            params: { date: day, slot, weekStart },
+                          } as never)
+                        }
+                      >
+                        <Text style={s.addSlotText}>+ Agregar</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
-              </View>
-            )
-          })}
+              )
+            },
+          )}
+          {/* Empty meals collapse into one row of quick adds instead of five empty rows */}
+          {!isViewer && (
+            <View style={s.quickAddRow}>
+              {SLOTS.filter((slot) => (entryMap.get(`${day}::${slot}`) ?? []).length === 0).map(
+                (slot) => (
+                  <TouchableOpacity
+                    key={slot}
+                    testID={`menu-add-${day}-${slot}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Agregar ${slot.toLowerCase()} el ${dayTitle(day, today)}`}
+                    style={s.quickAddChip}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/menu/pick',
+                        params: { date: day, slot, weekStart },
+                      } as never)
+                    }
+                  >
+                    <Text style={s.addSlotText}>+ {slot}</Text>
+                  </TouchableOpacity>
+                ),
+              )}
+            </View>
+          )}
         </View>
       ))}
 
@@ -432,6 +491,25 @@ const makeStyles = (c: ThemeColors) =>
     },
     slotLabel: { width: 80, fontSize: 12, color: c.inkSoft, flexShrink: 0, paddingTop: 4 },
     slotContent: { flex: 1, gap: 4 },
+    quickAddRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+      padding: 10,
+      borderTopWidth: 1,
+      borderTopColor: c.line,
+    },
+    quickAddChip: {
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    weekLabelBox: { alignItems: 'center' },
+    thisWeekBtn: { minHeight: 32, justifyContent: 'center' },
     entryChip: {
       flexDirection: 'row',
       alignItems: 'center',
