@@ -50,6 +50,35 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'conito',
+      'macarron',
+      'fettuccine',
+      'fetuccine',
+      'rigatoni',
+      'farfalle',
+      'linguine',
+      'gnocchi',
+      'chocolinas',
+      'oreo',
+      'brioche',
+      'magdalena',
+      'muffin',
+      'focaccia',
+      'ciabatta',
+      'bagel',
+      'wrap',
+      'tortilla para wrap',
+      'tiramisu',
+      'cheesecake',
+      'lemon pie',
+      'chocotorta',
+      'baklava',
+      'naan',
+      'polvoron',
+      'amaretti',
+      'bastoncito de pescado',
+      'medallon de merluza',
+      'rebozado de merluza',
       'panqueque',
       'salsa blanca',
       'bechamel',
@@ -201,6 +230,23 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   leche: {
     terms: [
+      'lemon pie',
+      'postre de chocolate',
+      'pecorino',
+      'grana padano',
+      'emmental',
+      'camembert',
+      'philadelphia',
+      'creme fraiche',
+      'crema fresca',
+      'stracciatella',
+      'brioche',
+      'tiramisu',
+      'cheesecake',
+      'panna cotta',
+      'chocotorta',
+      'salsa alfredo',
+      'salsa carbonara',
       'factura',
       'bonobon',
       'raviol',
@@ -284,6 +330,9 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'dambo',
     ],
     except: [
+      'mantequilla de mani',
+      'masa de pizza',
+      'prepizza',
       'leche de coco',
       'leche de almendra',
       'leche de avena',
@@ -316,6 +365,21 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   huevo: {
     terms: [
+      'hellmann',
+      'hellmanns',
+      'brioche',
+      'magdalena',
+      'muffin',
+      'merenguito',
+      'sambayon',
+      'tortilla española',
+      'tortilla espanola',
+      'frittata',
+      'tortellini',
+      'lemon pie',
+      'salsa carbonara',
+      'cheesecake',
+      'amaretti',
       'raviol',
       'sorrentino',
       'canelon',
@@ -356,6 +420,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   pescado: {
     terms: [
+      'ceviche',
+      'bastoncito de pescado',
       'pescado',
       'atun',
       'salmon',
@@ -440,6 +506,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   // "maníes" singularizes to "manie", so the plural is listed too.
   mani: {
     terms: [
+      'salsa satay',
       'bonobon',
       'bon o bon',
       'mani',
@@ -452,6 +519,9 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   frutos_secos: {
     terms: [
+      'baklava',
+      'amaretti',
+      'amaretto',
       'nuez',
       'nogal',
       'almendra',
@@ -490,6 +560,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   sesamo: {
     terms: [
+      'baba ganoush',
       'halva',
       'halvah',
       'sesamo',
@@ -544,7 +615,15 @@ const norm = (s: string) => normalizeIngredientKey(s)
  */
 const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
   // "tostada" is also a cooking word that normalization strips
-  gluten: ['vainillas', 'tostada', 'tostadas', 'pan tostado', 'waffles', 'crepes', 'bollos'],
+  gluten: [
+    'vainillas',
+    'bastones de muzzarella',
+    'bastones de mozzarella',
+    'pan tostado',
+    'waffles',
+    'crepes',
+    'bollos',
+  ],
   frutos_secos: ['frutos secos', 'fruto seco'],
   // Ladyfingers ("vainillas") are made with egg; "vainilla" alone is the spice
   // "-es" plurals of loanwords lose the "e" when singularized ("crepes" → "crep")
@@ -784,7 +863,14 @@ function headNoun(text: string): string {
 
 const KEEP_DE = /^(?:tapas?|masas?|salsas?|pastas?|pan(?:es)?)$/i
 
+/**
+ * "Tostadas" the bread, not "almendras tostadas" the method: only a line that
+ * starts with it (after the amount) names the product.
+ */
+const TOAST = /^\s*(?:[\d½¼¾.,/]+\s*(?:u|unidades?)?\s*)?tostadas?\b(?!\s+de\s+arroz)/i
+
 function partHasAllergen(ingredientName: string, key: Allergen): boolean {
+  if (key === 'gluten' && TOAST.test(plainLower(ingredientName))) return true
   // "Manteca:", "Huevos!": punctuation must not hide a word
   const ing = norm(ingredientName.replace(/[^\p{L}\p{N}\s/]+/gu, ' '))
     .replace(/[^a-z0-9ñ ]+/g, ' ')
