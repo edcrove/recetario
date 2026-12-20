@@ -50,6 +50,12 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'panettone',
+      'panetone',
+      'paneton',
+      'roscon',
+      'blini',
+      'canape',
       'choripan',
       'fugazza',
       'fugazzeta',
@@ -234,6 +240,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'galleton',
     ],
     except: [
+      'pan de mantequita',
       'torta de arroz',
       'tortita de arroz',
       'pan de manteca',
@@ -270,6 +277,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   leche: {
     terms: [
+      'lactosuero',
       'torreja',
       'fugazzeta',
       'torta',
@@ -392,6 +400,9 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'dambo',
     ],
     except: [
+      'crema de arroz',
+      'queso de castaña',
+      'queso de caju',
       'queso de soja',
       'quesito de soja',
       'torta de arroz',
@@ -718,7 +729,8 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
     'crepes',
     'bollos',
   ],
-  frutos_secos: ['frutos secos', 'fruto seco'],
+  // Rioplatense "frutas secas" are nuts, not dried fruit
+  frutos_secos: ['frutos secos', 'fruto seco', 'frutas secas', 'fruta seca'],
   // "seco" is a cooking word normalization strips: dried fruit is matched raw
   sulfitos: [
     'duraznos secos',
@@ -858,9 +870,26 @@ const hasPhrase = (padded: string, phrase: string) =>
  * term must appear as a whole word or phrase — so "panceta" is not "pan".
  * An allergen outside the enum (legacy free text) matches as its own term.
  */
+const CACHE = new Map<string, boolean>()
+const CACHE_MAX = 5000
+
+/**
+ * Memoized: the same ingredient is checked for every allergen of every person
+ * at the table, and again on every screen. Bounded, oldest entries evicted.
+ */
 export function ingredientHasAllergen(ingredientName: string, allergen: string): boolean {
   // Old rows may hold anything: never throw on the recipe screen
   if (typeof ingredientName !== 'string' || typeof allergen !== 'string') return false
+  const cacheKey = `${allergen}\u0000${ingredientName}`
+  const hit = CACHE.get(cacheKey)
+  if (hit !== undefined) return hit
+  const result = detectAllergen(ingredientName, allergen)
+  if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value!)
+  CACHE.set(cacheKey, result)
+  return result
+}
+
+function detectAllergen(ingredientName: string, allergen: string): boolean {
   const ing = norm(ingredientName)
   // A name made only of cooking words ("Tostadas") normalizes to nothing but
   // can still be a product: only a truly empty name says no
@@ -1000,7 +1029,22 @@ function diminutiveBases(word: string): string[] {
 
 /** Common -ito/-ita words that are not diminutives of a food, and small measures. */
 const NOT_DIMINUTIVE =
-  /^(?:cucharadit[ao]|cucharit[ao]|pedacit[ao]|chorrit[ao]|poquit[ao]|puñadit[ao]|pizquit[ao]|ratit[ao]|bonit[ao]|pancit[ao]|cocinit[ao]|tacit[ao])$/
+  /^(?:cucharadit[ao]|cucharit[ao]|pedacit[ao]|chorrit[ao]|poquit[ao]|puñadit[ao]|pizquit[ao]|ratit[ao]|bonit[ao]|pancit[ao]|cocinit[ao]|tacit[ao]|pepit[ao])$/
+
+const TERM_RE = new Map<Allergen, RegExp>()
+/** All of an allergen's terms as one whole-word alternation: one pass, not 300. */
+function termRegex(key: Allergen): RegExp {
+  let re = TERM_RE.get(key)
+  if (!re) {
+    const alts = NORMALIZED[key].terms
+      .filter((t) => t !== '')
+      .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .sort((a, b) => b.length - a.length)
+    re = new RegExp(` (?:${alts.join('|')}) `)
+    TERM_RE.set(key, re)
+  }
+  return re
+}
 
 const TERM_WORDS = new Map<Allergen, Set<string>>()
 /** Every word of an allergen's terms (normalized), to skip useless candidates fast. */
@@ -1043,19 +1087,22 @@ function partHasAllergen(ingredientName: string, key: Allergen, depth = 0): bool
     .replace(/[^a-z0-9ñ ]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-  const { terms, except, productFree, partialFree } = NORMALIZED[key]
+  const { except, productFree, partialFree } = NORMALIZED[key]
   let padded = ` ${ing} `
   const raw = ` ${plainLower(ingredientName).replace(/[^a-z0-9ñ]+/g, ' ')} `
   if (productFree.some((q) => hasPhrase(padded, q))) return false
   if ((RAW_FREE_FROM[key] ?? []).some((q) => raw.includes(` ${q} `))) return false
-  for (const phrase of partialFree) padded = padded.split(` ${phrase} `).join('  ')
+  if (padded.includes(' sin '))
+    for (const phrase of partialFree)
+      if (padded.includes(` ${phrase} `)) padded = padded.split(` ${phrase} `).join('  ')
   if ((RAW_TERMS[key] ?? []).some((t) => raw.includes(` ${t} `))) return true
-  for (const phrase of except) padded = padded.split(` ${phrase} `).join('  ')
-  if (terms.some((t) => hasPhrase(padded, t))) return true
+  for (const phrase of except)
+    if (padded.includes(` ${phrase} `)) padded = padded.split(` ${phrase} `).join('  ')
+  if (termRegex(key).test(padded)) return true
   // Loanwords pluralize with a bare "s" after a consonant ("croissants",
   // "yogurts") and normalization leaves them plural: try them singular too
   const singular = padded.replace(/([bcdfgjklmnpqrtvwxz])s(?= )/g, '$1')
-  if (singular !== padded && terms.some((t) => hasPhrase(singular, t))) return true
+  if (singular !== padded && termRegex(key).test(singular)) return true
   // Kids' food is written small: "fideítos", "empanaditas", "huevitos", "quesito"
   // The hit must come from the undone word itself, or "pasta de membrillo"
   // (not a diminutive) would lose its exception and read as pasta

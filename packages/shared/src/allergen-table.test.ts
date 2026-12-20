@@ -259,7 +259,6 @@ const HIDDEN: Array<[string, (typeof ALLERGENS)[number]]> = [
 
 const NOT_HIDDEN: Array<[string, (typeof ALLERGENS)[number]]> = [
   ['frutos rojos', 'frutos_secos'],
-  ['frutas secas', 'frutos_secos'],
   ['galletitas sin frutos secos', 'frutos_secos'],
   ['salsa de soja sin TACC', 'gluten'],
   ['pan dorado', 'pescado'],
@@ -633,6 +632,13 @@ const ROUND5: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
   ['1 pan de manteca', 'gluten', false],
   ['Choripán', 'gluten', true],
   ['Vitel toné', 'pescado', true],
+  // Round 13
+  ['100 g de frutas secas picadas', 'frutos_secos', true],
+  ['Mix de frutas secas', 'frutos_secos', true],
+  ['Pepitas de girasol', 'gluten', false],
+  ['Panettone', 'gluten', true],
+  ['Lactosuero', 'leche', true],
+  ['Crema de arroz', 'leche', false],
   // Too short to be a diminutive of anything
   ['Pito', 'gluten', false],
   ['Mantequilla de maní', 'leche', false],
