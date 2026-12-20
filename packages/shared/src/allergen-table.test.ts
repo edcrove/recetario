@@ -639,6 +639,14 @@ const ROUND5: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
   ['Panettone', 'gluten', true],
   ['Lactosuero', 'leche', true],
   ['Crema de arroz', 'leche', false],
+  // Round 14
+  ['200 g de burgol fino', 'gluten', true],
+  ['100 g de gorgonzola', 'leche', true],
+  ['Labneh', 'leche', true],
+  ['Pecanas', 'frutos_secos', true],
+  ['Pasta de miso', 'gluten', false],
+  ['Vinagre de arroz', 'sulfitos', false],
+  ['Leche de tigre', 'leche', false],
   // Too short to be a diminutive of anything
   ['Pito', 'gluten', false],
   ['Mantequilla de maní', 'leche', false],

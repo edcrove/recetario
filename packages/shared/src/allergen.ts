@@ -50,6 +50,13 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'burgol',
+      'couscous',
+      'kepe',
+      'barquillo',
+      'pappardelle',
+      'cantucci',
+      'wonton',
       'panettone',
       'panetone',
       'paneton',
@@ -116,7 +123,6 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'baklava',
       'naan',
       'polvoron',
-      'amaretti',
       'bastoncito de pescado',
       'medallon de merluza',
       'rebozado de merluza',
@@ -240,6 +246,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'galleton',
     ],
     except: [
+      'pasta de aji',
+      'pasta de miso',
       'pan de mantequita',
       'torta de arroz',
       'tortita de arroz',
@@ -277,6 +285,11 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   leche: {
     terms: [
+      'gorgonzola',
+      'mozarela',
+      'scamorza',
+      'labneh',
+      'manjar blanco',
       'lactosuero',
       'torreja',
       'fugazzeta',
@@ -400,6 +413,9 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'dambo',
     ],
     except: [
+      'leche de tigre',
+      'tapa para canelon',
+      'tapa de canelon',
       'crema de arroz',
       'queso de castaña',
       'queso de caju',
@@ -620,6 +636,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   frutos_secos: {
     terms: [
+      'pecana',
       'dukkah',
       'baklava',
       'amaretti',
@@ -704,7 +721,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'vermu',
     ],
     // Distilled spirit vinegar is not made from wine
-    except: ['vinagre de alcohol'],
+    except: ['vinagre de alcohol', 'vinagre de arroz'],
   },
   altramuces: { terms: ['altramuz', 'lupino', 'lupin'] },
 }
@@ -831,6 +848,8 @@ const ALLERGEN_ALIASES: Record<string, Allergen> = {
   nueces: 'frutos_secos',
   'frutos secos': 'frutos_secos',
   'fruto seco': 'frutos_secos',
+  'frutas secas': 'frutos_secos',
+  'fruta seca': 'frutos_secos',
   soya: 'soja',
   ajonjoli: 'sesamo',
   sulfito: 'sulfitos',
