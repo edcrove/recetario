@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
 
-const { mockFetchPage, mockCreate, mockFindId, mockFindById } = vi.hoisted(() => ({
+const { mockFetchPage, mockUpsert, mockFindId, mockFindById } = vi.hoisted(() => ({
   mockFetchPage: vi.fn(),
-  mockCreate: vi.fn(),
+  mockUpsert: vi.fn(),
   mockFindId: vi.fn(),
   mockFindById: vi.fn(),
 }))
@@ -12,7 +12,7 @@ vi.mock('../import/safe-fetch.js', async (orig) => ({
 }))
 vi.mock('../db/repository.js', () => ({
   recipeRepository: {
-    create: mockCreate,
+    upsert: mockUpsert,
     findIdBySourceUrl: mockFindId,
     findById: mockFindById,
   },
@@ -36,7 +36,7 @@ afterAll(() => {
 beforeEach(() => {
   vi.clearAllMocks()
   mockFindId.mockResolvedValue(null)
-  mockCreate.mockResolvedValue({ id: 'r1' })
+  mockUpsert.mockResolvedValue({ recipe: { id: 'r1' }, created: true })
 })
 
 const post = (body: unknown) =>
@@ -62,7 +62,7 @@ describe('POST /v1/recipes/import-url', () => {
     )
     const res = await post({ url: 'https://cookpad.com/guiso' })
     expect(res.status).toBe(201)
-    const data = mockCreate.mock.calls[0]![1]
+    const data = mockUpsert.mock.calls[0]![1]
     expect(data.title).toBe('Guiso de lentejas')
     expect(data.ingredients[0]).toMatchObject({ name: 'lentejas', quantity: 500, unit: 'g' })
     expect(data.images).toEqual(['https://x.test/guiso.jpg'])
@@ -76,7 +76,7 @@ describe('POST /v1/recipes/import-url', () => {
     expect(res.status).toBe(200)
     expect(((await res.json()) as { title: string }).title).toBe('Guiso de la abuela')
     expect(mockFetchPage).not.toHaveBeenCalled()
-    expect(mockCreate).not.toHaveBeenCalled()
+    expect(mockUpsert).not.toHaveBeenCalled()
   })
 
   it('a saved link whose recipe is gone imports it again (201)', async () => {
@@ -93,7 +93,7 @@ describe('POST /v1/recipes/import-url', () => {
     const res = await post({ url: 'https://blog.test/receta' })
     expect(res.status).toBe(422)
     expect(((await res.json()) as { code: string }).code).toBe('no_structured_recipe')
-    expect(mockCreate).not.toHaveBeenCalled()
+    expect(mockUpsert).not.toHaveBeenCalled()
   })
 
   it('refuses links that are not public https (400) and needs auth (401)', async () => {

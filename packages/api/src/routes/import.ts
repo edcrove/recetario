@@ -82,6 +82,8 @@ importRoute.openapi(route, async (c) => {
       422,
     )
   // Imported recipes carry no diet tags, so there is nothing for them to contradict
-  const recipe = await recipeRepository.create(ownerId, body.data)
+  // upsert, not create: it also records the link (recipe_sources), so sharing the
+  // same page again finds this recipe above instead of saving a duplicate
+  const { recipe } = await recipeRepository.upsert(ownerId, body.data)
   return c.json(recipe, 201)
 })
