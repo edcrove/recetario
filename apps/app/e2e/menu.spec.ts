@@ -36,16 +36,22 @@ test.describe('Menu: navigation', () => {
 test.describe('Menu: add recipe to slot', () => {
   test('+ Agregar opens recipe picker', async ({ page }) => {
     await page.getByText('Menú Semanal').click()
-    await expect(page.getByText('+ Agregar').first()).toBeVisible()
-    await page.getByText('+ Agregar').first().click()
+    await expect(page.getByTestId(/^menu-add-/).first()).toBeVisible()
+    await page
+      .getByTestId(/^menu-add-/)
+      .first()
+      .click()
     // Recipe picker should open
     await expect(page.getByPlaceholder('Buscar receta...')).toBeVisible()
   })
 
   test('recipe picker has servings stepper', async ({ page }) => {
     await page.getByText('Menú Semanal').click()
-    await expect(page.getByText('+ Agregar').first()).toBeVisible()
-    await page.getByText('+ Agregar').first().click()
+    await expect(page.getByTestId(/^menu-add-/).first()).toBeVisible()
+    await page
+      .getByTestId(/^menu-add-/)
+      .first()
+      .click()
     // Pick screen: search input + servings stepper
     await expect(page.getByPlaceholder('Buscar receta...')).toBeVisible()
     await expect(page.getByText('Porciones:')).toBeVisible()

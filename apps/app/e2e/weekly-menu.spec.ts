@@ -28,13 +28,14 @@ test.describe('Weekly menu planner (/menu)', () => {
     await expect(page.getByText('Lista de compras')).toBeVisible({ timeout: 15000 })
   })
 
-  test('shows 5 meal slots per day', async ({ page }) => {
+  test('offers all 5 meals on a day, empty ones as quick adds', async ({ page }) => {
     await goToMenu(page)
-    await expect(page.getByText('Desayuno', { exact: true }).first()).toBeVisible({
-      timeout: 15000,
-    })
+    const day = page.getByTestId(/^menu-day-/).first()
+    await expect(day).toBeVisible({ timeout: 15000 })
     for (const slot of ['Desayuno', 'Almuerzo', 'Merienda', 'Cena', 'Snacks/Otros']) {
-      await expect(page.getByText(slot, { exact: true }).first()).toBeVisible()
+      await expect(
+        day.getByText(new RegExp(`^(\\+ )?${slot.replace('/', '\\/')}$`)).first(),
+      ).toBeVisible()
     }
   })
 
@@ -70,15 +71,21 @@ test.describe('Weekly menu planner (/menu)', () => {
 test.describe('Pick recipe screen (/menu/pick)', () => {
   test('opens pick recipe screen from an empty slot', async ({ page }) => {
     await goToMenu(page)
-    await expect(page.getByText('+ Agregar').first()).toBeVisible({ timeout: 15000 })
-    await page.getByText('+ Agregar').first().click()
+    await expect(page.getByTestId(/^menu-add-/).first()).toBeVisible({ timeout: 15000 })
+    await page
+      .getByTestId(/^menu-add-/)
+      .first()
+      .click()
     await expect(page).toHaveURL(/\/menu\/pick/)
   })
 
   test('shows slot · date separator in header', async ({ page }) => {
     await goToMenu(page)
-    await expect(page.getByText('+ Agregar').first()).toBeVisible({ timeout: 15000 })
-    await page.getByText('+ Agregar').first().click()
+    await expect(page.getByTestId(/^menu-add-/).first()).toBeVisible({ timeout: 15000 })
+    await page
+      .getByTestId(/^menu-add-/)
+      .first()
+      .click()
     await expect(page).toHaveURL(/\/menu\/pick/)
     await expect(page.getByTestId('pick-header-slot-date')).toBeVisible()
     await expect(page.getByTestId('pick-header-slot-date')).toContainText('·')

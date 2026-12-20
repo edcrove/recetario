@@ -75,8 +75,14 @@ test("a housemate's planned dish shows read-only; mine stays editable and asks b
     await page.goto('/menu')
     const theirs = page.getByTestId(`menu-entry-${today}-Cena-${theirRecipe.id}`)
     await expect(theirs).toContainText(theirRecipe.title)
-    await expect(theirs).toHaveAttribute('aria-disabled', 'true')
     await expect(page.getByTestId(`menu-remove-${today}-Cena-${theirRecipe.id}`)).toHaveCount(0)
+    // Theirs opens to see or cook, but offers nothing that changes it
+    await theirs.click()
+    await expect(page.getByTestId('menu-modal-view')).toBeVisible()
+    await expect(page.getByTestId('menu-modal-cook')).toBeVisible()
+    await expect(page.getByTestId('menu-modal-delete')).toHaveCount(0)
+    await expect(page.getByTestId('menu-modal-save')).toHaveCount(0)
+    await page.getByTestId('menu-modal-close').click()
 
     // Mine: the modal's "Eliminar del menú" asks first; declining keeps the dish
     const dialogs: string[] = []
