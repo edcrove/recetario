@@ -244,10 +244,10 @@ test.describe('Menu: shopping list', () => {
     await expect(page.getByText('Lista de Compras').first()).toBeAttached()
   })
 
-  test('shopping list from home shortcut works', async ({ page }) => {
-    await expect(page.getByText('🛒 Compras')).toBeVisible()
-    await page.getByText('🛒 Compras').click()
-    await expect(page.getByText('Lista de Compras').first()).toBeVisible()
+  test('shopping list from the bottom bar opens this week', async ({ page }) => {
+    await page.getByTestId('nav-shopping').click()
+    await expect(page).toHaveURL(/\/menu\/shopping-list/)
+    await expect(page.getByText(/Semana del/)).toBeVisible()
   })
 
   // Was "shows items or empty state", which could not fail. Items with real

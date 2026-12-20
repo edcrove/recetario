@@ -10,11 +10,11 @@ import { useState } from 'react'
 import * as Clipboard from 'expo-clipboard'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { safeBack } from '../../src/utils/safeBack'
+import { EmptyState } from '../../src/components/EmptyState'
 import { api } from '../../src/api/client'
 import type { ShoppingListEntry } from '@recetario/shared'
 import { formatShoppingQty } from '../../src/utils/menuLogic'
-import { formatDate } from '../../src/utils/weekMath'
+import { formatDate, getWeekStart } from '../../src/utils/weekMath'
 import {
   groupShoppingByAisle,
   isCovered,
@@ -29,10 +29,11 @@ import { ViewerNotice } from '../../src/components/ViewerNotice'
 export default function ShoppingListScreen() {
   const colors = useThemeColors()
   const styles = makeStyles(colors)
-  const router = useRouter()
   const queryClient = useQueryClient()
-  const { weekStart } = useLocalSearchParams<{ weekStart: string }>()
-  const week = weekStart ?? ''
+  const router = useRouter()
+  const { weekStart } = useLocalSearchParams<{ weekStart?: string }>()
+  // From the bottom bar there is no week in the link: this week's list
+  const week = weekStart ?? getWeekStart(new Date())
   const queryKey = ['shopping-list', week]
   // Check-offs are shared with the household; viewers can only read them.
   const isViewer = useIsViewer()
@@ -47,7 +48,6 @@ export default function ShoppingListScreen() {
   } = useQuery({
     queryKey,
     queryFn: () => api.menu.shoppingList(week),
-    enabled: !!weekStart,
   })
 
   const toggle = useMutation({
@@ -107,20 +107,7 @@ export default function ShoppingListScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <Text style={styles.title}>Lista de Compras</Text>
-        <TouchableOpacity
-          testID="screen-back"
-          accessibilityRole="button"
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          style={{ minHeight: 44, justifyContent: 'center' }}
-          onPress={() => safeBack(router, '/menu')}
-        >
-          <Text style={styles.backLink}>‹ Menú</Text>
-        </TouchableOpacity>
-      </View>
-
-      {weekStart && <Text style={styles.weekLabel}>Semana del {formatDate(weekStart)}</Text>}
+      <Text style={styles.weekLabel}>Semana del {formatDate(week)}</Text>
       <View style={styles.actionsRow}>
         <TouchableOpacity
           testID="shopping-copy"
@@ -193,7 +180,17 @@ export default function ShoppingListScreen() {
             </Text>
           </TouchableOpacity>
         )}
-        ListEmptyComponent={<Text style={styles.empty}>No hay ingredientes para esta semana</Text>}
+        ListEmptyComponent={
+          <EmptyState
+            icon="🛒"
+            message="No hay ingredientes para esta semana"
+            action={{
+              label: 'Planificar la semana',
+              testID: 'shopping-empty-plan',
+              onPress: () => router.navigate('/menu' as never),
+            }}
+          />
+        }
         contentContainerStyle={styles.list}
       />
     </View>
@@ -227,16 +224,6 @@ const makeStyles = (c: ThemeColors) =>
       borderRadius: 8,
     },
     retryText: { color: c.surface, fontWeight: '600' },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: c.line,
-    },
-    title: { fontSize: 20, fontWeight: '700', fontFamily: fonts.display, color: c.ink },
-    backLink: { color: c.terracotta, fontWeight: '600' },
     weekLabel: {
       paddingHorizontal: 16,
       paddingTop: 8,

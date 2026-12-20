@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
-import { Text, TouchableOpacity, View } from 'react-native'
+import { Platform, Text, TouchableOpacity, View } from 'react-native'
+import { useFonts } from 'expo-font'
+import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces/600SemiBold'
 import {
   Stack,
   useRouter,
@@ -12,8 +14,9 @@ import { AuthProvider, useAuth } from '../src/providers/AuthProvider'
 import { useTimezoneSync } from '../src/hooks/useTimezoneSync'
 import { ErrorBoundary } from '../src/components/ErrorBoundary'
 import { OfflineBanner } from '../src/components/OfflineBanner'
+import { BottomNav } from '../src/components/BottomNav'
 import { ThemeProvider } from '../src/theme/ThemeProvider'
-import { useThemeColors, fonts } from '../src/theme/tokens'
+import { useThemeColors, fonts, DISPLAY_FONT } from '../src/theme/tokens'
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth()
@@ -104,9 +107,9 @@ function AppStack() {
         <Stack.Screen name="recipe/[id]/cook" options={{ title: 'Modo cocina', ...own }} />
         <Stack.Screen name="menu/index" options={{ title: 'Menú semanal' }} />
         <Stack.Screen name="menu/pick" options={{ title: 'Elegir receta' }} />
-        <Stack.Screen name="menu/shopping-list" options={{ title: 'Lista de compras', ...own }} />
-        <Stack.Screen name="heladera/index" options={{ title: '¿Qué cocino?', ...own }} />
-        <Stack.Screen name="pantry/index" options={{ title: 'Despensa', ...own }} />
+        <Stack.Screen name="menu/shopping-list" options={{ title: 'Lista de compras' }} />
+        <Stack.Screen name="heladera/index" options={{ title: '¿Qué cocino?' }} />
+        <Stack.Screen name="pantry/index" options={{ title: 'Despensa' }} />
         <Stack.Screen name="auth/login" options={{ title: 'Ingresar', ...own }} />
         <Stack.Screen name="auth/register" options={{ title: 'Crear cuenta', ...own }} />
         <Stack.Screen name="auth/forgot" options={{ title: 'Restablecer contraseña', ...own }} />
@@ -123,6 +126,10 @@ function AppStack() {
 }
 
 export default function RootLayout() {
+  // Fraunces for titles (Cocina cálida). Web shows the serif fallback until it
+  // arrives; native waits for it, since an unloaded family would not render
+  const [fontsLoaded, fontError] = useFonts({ [DISPLAY_FONT]: Fraunces_600SemiBold })
+  if (!fontsLoaded && !fontError && Platform.OS !== 'web') return null
   return (
     <ThemeProvider>
       <ErrorBoundary>
@@ -132,6 +139,7 @@ export default function RootLayout() {
               <View style={{ flex: 1 }}>
                 <OfflineBanner />
                 <AppStack />
+                <BottomNav />
               </View>
             </AuthGuard>
           </QueryProvider>

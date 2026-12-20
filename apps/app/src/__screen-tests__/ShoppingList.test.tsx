@@ -3,13 +3,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ShoppingListEntry } from '@recetario/shared'
 
-const { mockShoppingList, mockSetCheck, mockBack, mockReplace, mockCanGoBack } = vi.hoisted(() => ({
-  mockReplace: vi.fn(),
-  mockCanGoBack: vi.fn(() => true),
-  mockShoppingList: vi.fn(),
-  mockSetCheck: vi.fn().mockResolvedValue({ ok: true }),
-  mockBack: vi.fn(),
-}))
+const { mockShoppingList, mockSetCheck, mockBack, mockReplace, mockCanGoBack, mockNavigate } =
+  vi.hoisted(() => ({
+    mockReplace: vi.fn(),
+    mockNavigate: vi.fn(),
+    mockCanGoBack: vi.fn(() => true),
+    mockShoppingList: vi.fn(),
+    mockSetCheck: vi.fn().mockResolvedValue({ ok: true }),
+    mockBack: vi.fn(),
+  }))
 
 vi.mock('../api/client', () => ({
   api: { menu: { shoppingList: mockShoppingList, setShoppingCheck: mockSetCheck } },
@@ -21,6 +23,7 @@ vi.mock('expo-router', () => ({
     back: mockBack,
     replace: mockReplace,
     canGoBack: mockCanGoBack,
+    navigate: mockNavigate,
   }),
   useLocalSearchParams: () => ({ weekStart: '2026-07-06' }),
 }))
@@ -134,21 +137,12 @@ describe('ShoppingListScreen', () => {
     await waitFor(() => expect(screen.getByTestId('shopping-progress')).toHaveTextContent('0 / 1'))
   })
 
-  it('goes back to the menu when the back link is pressed', async () => {
+  it('an empty week offers to plan it', async () => {
     mockShoppingList.mockResolvedValue([])
     wrap(<ShoppingListScreen />)
     await screen.findByText('No hay ingredientes para esta semana')
-    fireEvent.click(screen.getByText('‹ Menú'))
-    expect(mockBack).toHaveBeenCalled()
-  })
-
-  it('opened from a link or after a reload, the back link goes to the menu', async () => {
-    mockShoppingList.mockResolvedValue([])
-    mockCanGoBack.mockReturnValueOnce(false)
-    wrap(<ShoppingListScreen />)
-    await screen.findByText('No hay ingredientes para esta semana')
-    fireEvent.click(screen.getByText('‹ Menú'))
-    expect(mockReplace).toHaveBeenCalledWith('/menu')
+    fireEvent.click(screen.getByTestId('shopping-empty-plan'))
+    expect(mockNavigate).toHaveBeenCalledWith('/menu')
   })
 })
 

@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { EmptyState } from '../../src/components/EmptyState'
 import { api } from '../../src/api/client'
 import { ErrorState } from '../../src/components/ErrorState'
 import { notify } from '../../src/utils/platformAlert'
@@ -89,7 +90,7 @@ export default function CollectionsScreen() {
         data={collections}
         keyExtractor={(item) => item.id}
         contentContainerStyle={s.list}
-        ListEmptyComponent={<Text style={s.empty}>Sin colecciones. ¡Creá una arriba!</Text>}
+        ListEmptyComponent={<EmptyState icon="📋" message="Sin colecciones. ¡Creá una arriba!" />}
         renderItem={({ item }) => (
           <TouchableOpacity
             testID={`collection-${item.id}`}

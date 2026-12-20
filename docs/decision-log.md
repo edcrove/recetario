@@ -27,6 +27,21 @@ query-string`), whose fixes are a major version away (`zod` 4, `decode-uri-compo
 - **Where it lives**: root `package.json`, the four `package.json` files with `vite`.
 - **Status**: revisit on the next Expo SDK upgrade; drop the ignores when `@expo/cli` moves to zod 4.
 
+### D-2026-12-20-5 · Bottom bar, one header system, bundled Fraunces
+
+- **Decision**: phones get one bottom bar (Recetas · Menú · Compras · Despensa · Perfil) on the
+  main screens, not on forms, cook mode or sign-in. From Recetas it pushes; elsewhere it uses
+  `router.dismissTo`, so tapping around never piles up screens. Every screen uses the stack
+  header (the three custom "‹ Volver"/"‹ Menú" rows are gone). Compras without a week in the link
+  opens this week. Titles use Fraunces 600 bundled with `@expo-google-fonts/fraunces` (web keeps
+  the serif fallback while it loads). New `type`/`space`/`radius` scales and an `EmptyState`
+  component with a next step; older screens move onto them when touched.
+- **Why**: the design review found navigation split between a crowded home row and a hidden
+  menu, two header styles, and a display font that only existed on some machines.
+- **Where it lives**: `apps/app/src/components/BottomNav.tsx`, `src/utils/bottomNav.ts`,
+  `src/components/EmptyState.tsx`, `src/theme/tokens.ts`, `app/_layout.tsx`.
+- **Status**: active.
+
 ### D-2026-12-20-4 · Offline: persisted query cache plus an app-shell service worker
 
 - **Decision**: on web the React Query cache is saved to localStorage

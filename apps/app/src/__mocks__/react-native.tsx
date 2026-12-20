@@ -132,6 +132,7 @@ export const TouchableOpacity = ({
   testID,
   style: _style,
   activeOpacity: _ao,
+  accessibilityState: _as,
   ...rest
 }: {
   children?: React.ReactNode
@@ -140,6 +141,7 @@ export const TouchableOpacity = ({
   testID?: string
   style?: unknown
   activeOpacity?: number
+  accessibilityState?: unknown
 }) => (
   <button
     data-testid={testID}

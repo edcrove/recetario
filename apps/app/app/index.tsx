@@ -34,7 +34,6 @@ import { DIETARY_LABELS } from '../src/utils/allergenCheck'
 import { WelcomeCard } from '../src/components/WelcomeCard'
 import { useAuth } from '../src/providers/AuthProvider'
 import { UserMenu } from '../src/components/UserMenu'
-import { getWeekStart } from '../src/utils/weekMath'
 import { pendingInvitations } from '../src/utils/roles'
 import { useThemeColors, fonts, type ThemeColors } from '../src/theme/tokens'
 
@@ -153,17 +152,6 @@ export default function HomeScreen() {
             onPress={() => router.push('/heladera')}
           >
             <Text style={styles.menuButtonText}>🧊 ¿Qué cocino?</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.menuButton}
-            onPress={() =>
-              router.push({
-                pathname: '/menu/shopping-list',
-                params: { weekStart: getWeekStart(new Date()) },
-              } as never)
-            }
-          >
-            <Text style={styles.menuButtonText}>🛒 Compras</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>

@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native'
+import { useColorScheme, Platform } from 'react-native'
 import { useThemeContext } from './themeContext'
 
 /**
@@ -83,8 +83,14 @@ export const darkColors: ThemeColors = {
 }
 
 /** Warm serif display stack for recipe/section titles. */
+/** Fraunces (bundled, loaded in the root layout) with warm serif fallbacks while it loads. */
+export const DISPLAY_FONT = 'Fraunces_600SemiBold'
+
 export const fonts = {
-  display: 'Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif',
+  display: Platform.select({
+    web: `${DISPLAY_FONT}, Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif`,
+    default: DISPLAY_FONT,
+  }),
 } as const
 
 /** Backward-compatible light palette for screens not yet migrated to the hook. */
@@ -101,3 +107,11 @@ export function useThemeColors(): ThemeColors {
   const scheme = ctx ? ctx.scheme : os
   return scheme === 'dark' ? darkColors : lightColors
 }
+
+/**
+ * Scales for new and refreshed UI (Cocina cálida design pass). Older screens
+ * still use ad-hoc sizes; move them onto these when they are touched.
+ */
+export const type = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, xxl: 32 } as const
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
+export const radius = { sm: 8, md: 12, pill: 999 } as const

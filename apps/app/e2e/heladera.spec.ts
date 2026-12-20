@@ -163,13 +163,11 @@ test('buying what a planned meal lacks makes it cookable in Tu semana right away
     await expect(meal).toContainText(`falta: ${missing}`)
 
     // In-app (no reload, so the cache is what's on screen): buy it, come back
-    await page.getByText('‹ Volver').click()
-    await page.getByTestId('home-profile-button').click()
-    await page.getByText('Despensa').click()
+    await page.getByTestId('nav-pantry').click()
     await page.getByTestId('pantry-new-name').fill(missing)
     await page.getByTestId('pantry-add').click()
     await expect(page.locator('[data-testid^="pantry-item-"]', { hasText: missing })).toBeVisible()
-    await page.getByText('‹ Volver').click()
+    await page.getByTestId('nav-recipes').click()
     await page.getByTestId('home-heladera-button').click()
     await page.getByTestId('heladera-tab-semana').click()
     await expect(meal).toContainText('Cocinable')

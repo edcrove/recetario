@@ -10,7 +10,6 @@ import {
 } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
-import { safeBack } from '../../src/utils/safeBack'
 import { api } from '../../src/api/client'
 import { ErrorState } from '../../src/components/ErrorState'
 import { conflictNote, suggestionNotes } from '../../src/utils/suggestionNotes'
@@ -60,19 +59,6 @@ export default function HeladeraScreen() {
 
   return (
     <View style={s.container}>
-      <View style={s.headerRow}>
-        <Text style={s.title}>¿Qué cocino?</Text>
-        <TouchableOpacity
-          testID="screen-back"
-          accessibilityRole="button"
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          style={{ minHeight: 44, justifyContent: 'center' }}
-          onPress={() => safeBack(router, '/')}
-        >
-          <Text style={s.backLink}>‹ Volver</Text>
-        </TouchableOpacity>
-      </View>
-
       <View style={s.tabBar}>
         {(
           [
@@ -308,16 +294,6 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 13,
       fontWeight: '600',
     },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: c.line,
-    },
-    title: { fontSize: 22, fontWeight: '700', fontFamily: fonts.display, color: c.ink },
-    backLink: { color: c.terracotta, fontWeight: '600' },
     tabBar: { flexDirection: 'row', gap: 8, padding: 12 },
     tabBtn: {
       flex: 1,
