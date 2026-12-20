@@ -2,18 +2,24 @@ import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-const { mockGetProfile, mockUpdateProfile, mockNotify } = vi.hoisted(() => ({
-  mockGetProfile: vi.fn(),
-  mockUpdateProfile: vi.fn(),
-  mockNotify: vi.fn(),
-}))
+const { mockGetProfile, mockUpdateProfile, mockNotify, mockExport, mockDownload } = vi.hoisted(
+  () => ({
+    mockExport: vi.fn(async () => ({ format: 'recetario-export/1' })),
+    mockDownload: vi.fn(async () => {}),
+    mockGetProfile: vi.fn(),
+    mockUpdateProfile: vi.fn(),
+    mockNotify: vi.fn(),
+  }),
+)
 vi.mock('../utils/platformAlert', () => ({
   confirmAsync: vi.fn(async () => true),
   notify: mockNotify,
 }))
 
+vi.mock('../utils/downloadJson', () => ({ downloadJson: mockDownload }))
 vi.mock('../api/client', () => ({
   api: {
+    exportData: mockExport,
     auth: {
       me: vi.fn().mockResolvedValue({ id: 'u1', email: 'a@b.c', displayName: 'Ana' }),
       getProfile: mockGetProfile,
@@ -35,6 +41,39 @@ function wrap(client = new QueryClient({ defaultOptions: { queries: { retry: fal
     </QueryClientProvider>,
   )
 }
+
+describe('Profile data export', () => {
+  beforeEach(() => {
+    mockGetProfile.mockReset().mockResolvedValue({
+      preferredServings: 2,
+      dietaryRestrictions: [],
+      allergens: [],
+      goals: [],
+      timezone: null,
+      nutritionTargets: null,
+    })
+  })
+  it('downloads a dated copy of the export', async () => {
+    wrap()
+    fireEvent.click(await screen.findByTestId('profile-export'))
+    await waitFor(() =>
+      expect(mockDownload).toHaveBeenCalledWith(
+        expect.stringMatching(/^recetario-\d{4}-\d{2}-\d{2}\.json$/),
+        {
+          format: 'recetario-export/1',
+        },
+      ),
+    )
+  })
+  it('says so when the export fails', async () => {
+    mockExport.mockRejectedValueOnce(new Error('API 500: {}'))
+    wrap()
+    fireEvent.click(await screen.findByTestId('profile-export'))
+    await waitFor(() =>
+      expect(mockNotify).toHaveBeenCalledWith('No se pudo descargar la copia', expect.any(String)),
+    )
+  })
+})
 
 describe('Profile allergen picker', () => {
   beforeEach(() => {

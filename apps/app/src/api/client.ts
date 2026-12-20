@@ -178,6 +178,8 @@ export const api = {
     dayNutrition: (date: string) =>
       request<DayNutrition & { date: string }>(`/v1/menu/day-nutrition?date=${date}`),
   },
+  /** Everything the user owns, as one JSON backup (GET /v1/export). */
+  exportData: () => request<unknown>('/v1/export'),
   auth: {
     register: (data: { email: string; password: string; displayName?: string }) =>
       request<{ user: User; token: string }>('/auth/register', {

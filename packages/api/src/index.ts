@@ -13,6 +13,7 @@ import { taxonomyRoute } from './routes/taxonomy.js'
 import { ingredientsRoute } from './routes/ingredients.js'
 import { pantryRoute } from './routes/pantry.js'
 import { suggestionsRoute } from './routes/suggestions.js'
+import { exportRoute } from './routes/export.js'
 import { configRoute } from './routes/config.js'
 import { HTTPException } from 'hono/http-exception'
 import { assertProductionConfig } from './config/production.js'
@@ -99,6 +100,7 @@ app.route('/v1', ingredientsRoute)
 app.route('/v1', pantryRoute)
 app.route('/v1', suggestionsRoute)
 app.route('/v1/config', configRoute)
+app.route('/v1', exportRoute)
 
 app.doc('/openapi.json', {
   openapi: '3.1.0',

@@ -46,6 +46,7 @@ export default defineConfig({
         'src/db/account-repository.ts',
         'src/db/config-repository.ts',
         'src/db/taxonomy-repository.ts',
+        'src/db/export-repository.ts',
         'src/db/transaction.ts',
         'src/db/recipe-tags.ts',
       ],
