@@ -28,8 +28,7 @@ vi.mock('../providers/AuthProvider', () => ({
 
 import ProfileScreen from '../../app/profile/index'
 
-function wrap() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function wrap(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={client}>
       <ProfileScreen />
@@ -77,6 +76,42 @@ describe('Profile allergen picker', () => {
 
   // Auditar 2026-10-03: each tap built its list from the last refetch, so a
   // second quick tap overwrote the first (huevo + leche saved only leche).
+  it('a stale profile refetch landing between taps does not drop an allergen', async () => {
+    // A tiny fake server: updates persist, reads return what was stored
+    const stored = {
+      preferredServings: 2,
+      dietaryRestrictions: [],
+      allergens: ['leche'],
+      goals: [],
+      timezone: null,
+      nutritionTargets: null,
+    }
+    mockGetProfile.mockReset().mockImplementation(async () => ({ ...stored }))
+    mockUpdateProfile.mockReset().mockImplementation(async (patch: object) => {
+      Object.assign(stored, patch)
+      return { ...stored }
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    wrap(client)
+    await screen.findByTestId('allergen-chip-huevo')
+    await waitFor(() => expect(mockGetProfile).toHaveBeenCalledTimes(1))
+    // A background refetch starts now and answers late, with what was stored then
+    let answerLate!: () => void
+    mockGetProfile.mockImplementationOnce(() => {
+      const snapshot = { ...stored }
+      return new Promise((r) => (answerLate = () => r(snapshot)))
+    })
+    void client.invalidateQueries({ queryKey: ['profile'] })
+    await waitFor(() => expect(mockGetProfile).toHaveBeenCalledTimes(2))
+    fireEvent.click(screen.getByTestId('allergen-chip-huevo'))
+    answerLate()
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    fireEvent.click(screen.getByTestId('allergen-chip-mani'))
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(2))
+    expect(mockUpdateProfile.mock.calls[1]?.[0]).toEqual({ allergens: ['leche', 'huevo', 'mani'] })
+    await waitFor(() => expect(stored.allergens).toEqual(['leche', 'huevo', 'mani']))
+  })
+
   it('two quick taps save both allergens, one request after the other', async () => {
     let finishFirst: (v: unknown) => void = () => {}
     mockUpdateProfile.mockImplementationOnce(() => new Promise((r) => (finishFirst = r)))

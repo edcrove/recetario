@@ -105,6 +105,9 @@ export default function ProfileScreen() {
   })
 
   function saveProfile(build: (current: Profile | undefined) => ProfilePatch) {
+    // A refetch already in flight would land after this edit with the old
+    // profile and the next tap would build on it: drop it, the edit wins.
+    void queryClient.cancelQueries({ queryKey: PROFILE_QUERY_KEY }, { revert: false, silent: true })
     const current = queryClient.getQueryData<Profile>(PROFILE_QUERY_KEY) ?? profile
     const patch = build(current)
     if (current) queryClient.setQueryData<Profile>(PROFILE_QUERY_KEY, { ...current, ...patch })
