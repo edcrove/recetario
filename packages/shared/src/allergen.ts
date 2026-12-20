@@ -50,6 +50,7 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'criollitas',
       'burgol',
       'couscous',
       'kepe',
@@ -748,6 +749,13 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
   // "tostada" is also a cooking word that normalization strips
   gluten: [
     'vainillas',
+    // Breaded frozen shapes; "bastón" is a cut word normalization strips
+    'bastoncitos de merluza',
+    'bastoncito de merluza',
+    'bastones de merluza',
+    'formitas de merluza',
+    'formitas de pollo',
+    'bocaditos de pollo',
     'sandwiches',
     'cookies',
     'bastones de muzzarella',

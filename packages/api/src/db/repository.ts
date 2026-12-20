@@ -561,7 +561,7 @@ export class RecipeRepository {
       .from(schema.recipes)
       .leftJoin(schema.users, sql`${schema.users.id}::text = ${schema.recipes.ownerId}`)
       .where(and(...conditions))
-      .orderBy(desc(schema.recipes.createdAt))
+      .orderBy(desc(schema.recipes.createdAt), desc(schema.recipes.id))
       .limit(q.limit)
       .offset(q.offset)
 
