@@ -27,6 +27,21 @@ query-string`), whose fixes are a major version away (`zod` 4, `decode-uri-compo
 - **Where it lives**: root `package.json`, the four `package.json` files with `vite`.
 - **Status**: revisit on the next Expo SDK upgrade; drop the ignores when `@expo/cli` moves to zod 4.
 
+### D-2026-12-20-3 · Import from a link without inference
+
+- **Decision**: `POST /v1/recipes/import-url` fetches a public https page through the same SSRF
+  guard as the MCP `fetchRecipePage` tool (ported to `packages/api/src/import/safe-fetch.ts`, with
+  a streamed size cap), reads its schema.org/JSON-LD recipe with the shared deterministic parser
+  and `parseIngredientLine`, and saves it (upsert by source URL). Pages without structured data
+  get a 422 `no_structured_recipe`: the app points to the agent or the form. The PWA manifest
+  registers `/importar` as a share target, so "Compartir → Recetario" works on Android.
+- **Why**: share-sheet import is table stakes (7 of 10 competitors); doing it from structured data
+  keeps the app's "no inference" rule (ADR-002).
+- **Where it lives**: `packages/api/src/routes/import.ts`, `packages/api/src/import/safe-fetch.ts`,
+  `packages/shared/src/ingredientLine.ts`, `apps/app/app/importar.tsx`, `apps/app/public/manifest.json`.
+- **Status**: active. Keep the two SSRF guards in step until the MCP server can depend on a shared
+  server-only module. iOS Safari does not support Web Share Target: there it is paste-the-link.
+
 ### D-2026-12-20-2 · API integration suite gates merges
 
 - **Decision**: the coverage job's "API integration tests + coverage (real DB)" step has no

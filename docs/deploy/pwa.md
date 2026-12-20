@@ -29,6 +29,9 @@ Aparece el ícono de la olla en tu pantalla de inicio.
 **iPhone (Safari):** abrí el link en Safari, tocá **Compartir** (el cuadrado con la flecha) y
 elegí **Agregar a inicio**.
 
+**Guardar una receta de internet:** en Android, desde el navegador tocá **Compartir → Recetario**.
+En iPhone, copiá el link y pegalo en **Nueva receta → Importala con el link**.
+
 **Actualizaciones:** no hay que hacer nada. Cuando haya una versión nueva, se carga sola la
 próxima vez que abras Recetario.
 

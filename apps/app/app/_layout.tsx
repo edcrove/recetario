@@ -98,6 +98,7 @@ function AppStack() {
         <Stack.Screen name="index" options={{ title: 'Recetario', ...own }} />
         <Stack.Screen name="recipe/[id]" options={{ title: 'Receta' }} />
         <Stack.Screen name="recipe/new" options={{ title: 'Nueva receta' }} />
+        <Stack.Screen name="importar" options={{ title: 'Importar receta' }} />
         <Stack.Screen name="recipe/[id]/edit" options={{ title: 'Editar receta' }} />
         <Stack.Screen name="recipe/[id]/cook" options={{ title: 'Modo cocina', ...own }} />
         <Stack.Screen name="menu/index" options={{ title: 'Menú semanal' }} />

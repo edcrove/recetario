@@ -51,10 +51,19 @@ interface Props {
   isPending: boolean
   submitError?: string | undefined
   onSubmit: (payload: CreateRecipe) => void
+  /** Shown above the fields (e.g. the import shortcut on Nueva receta). */
+  header?: React.ReactNode
 }
 
 /** Shared create/edit recipe form. Owns the form state; the screen owns the mutation. */
-export function RecipeForm({ initial, submitLabel, isPending, submitError, onSubmit }: Props) {
+export function RecipeForm({
+  initial,
+  submitLabel,
+  isPending,
+  submitError,
+  onSubmit,
+  header,
+}: Props) {
   const colors = useThemeColors()
   const st = makeStyles(colors)
 
@@ -142,6 +151,7 @@ export function RecipeForm({ initial, submitLabel, isPending, submitError, onSub
 
   return (
     <ScrollView style={st.container} contentContainerStyle={st.content}>
+      {header}
       <Text style={st.label}>Título *</Text>
       <TextInput
         placeholderTextColor={colors.inkSoft}

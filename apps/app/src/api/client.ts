@@ -98,6 +98,9 @@ export const api = {
     get: (id: string) => request<Recipe>(`/v1/recipes/${id}`),
     create: (data: CreateRecipe) =>
       request<Recipe>('/v1/recipes', { method: 'POST', body: JSON.stringify(data) }),
+    /** Saves a recipe from a page's structured data (no inference); 422 when it has none. */
+    importUrl: (url: string) =>
+      request<Recipe>('/v1/recipes/import-url', { method: 'POST', body: JSON.stringify({ url }) }),
     update: (id: string, data: UpdateRecipe) =>
       request<Recipe>(`/v1/recipes/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
     copy: (id: string) => request<Recipe>(`/v1/recipes/${id}/copy`, { method: 'POST' }),

@@ -663,3 +663,16 @@ test('a quantity typed with a decimal comma is saved as written', async ({ page 
     if (recipeId) await deleteRecipeViaApi(page, recipeId)
   }
 })
+
+test.describe('Import from a link', () => {
+  test('Nueva receta offers the import, and a non-public link is refused with a reason', async ({
+    page,
+  }) => {
+    await page.goto('/recipe/new')
+    await page.getByTestId('new-recipe-import').click()
+    await expect(page).toHaveURL(/\/importar/)
+    await page.getByTestId('import-url').fill('http://localhost/receta')
+    await page.getByTestId('import-submit').click()
+    await expect(page.getByTestId('import-error')).toContainText('pública https://')
+  })
+})

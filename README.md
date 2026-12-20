@@ -14,7 +14,7 @@ recipes through MCP tools; the app never runs inference. The family uses the ins
 
 ## What it does
 
-- **Recipes**: create, edit, scale portions, convert units; import from a URL through your agent (MCP).
+- **Recipes**: create, edit, scale portions, convert units, photos; import from a link (share it to the app, or paste it) or through your agent (MCP).
 - **Week menu and shopping list**: plan meals per day, get a list grouped by aisle that skips what's in the pantry.
 - **Pantry and "¿Qué cocino?"**: suggestions from what you have, using up what expires first.
 - **Cook mode**: one step at a time, timers, screen kept awake, rating and notes at the end.

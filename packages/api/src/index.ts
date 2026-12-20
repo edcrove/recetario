@@ -14,6 +14,7 @@ import { ingredientsRoute } from './routes/ingredients.js'
 import { pantryRoute } from './routes/pantry.js'
 import { suggestionsRoute } from './routes/suggestions.js'
 import { exportRoute } from './routes/export.js'
+import { importRoute } from './routes/import.js'
 import { configRoute } from './routes/config.js'
 import { HTTPException } from 'hono/http-exception'
 import { assertProductionConfig } from './config/production.js'
@@ -89,6 +90,7 @@ app.onError((err, c) => {
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 
 app.route('/', healthRoute)
+app.route('/v1', importRoute)
 app.route('/v1', recipesRoute)
 app.route('/v1', menuRoute)
 app.route('/auth', authRoute)
