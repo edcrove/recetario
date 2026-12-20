@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
+import { safeBack } from '../../src/utils/safeBack'
 import { api } from '../../src/api/client'
 import { confirmAsync, notify } from '../../src/utils/platformAlert'
 import { expiryLabel, expiryStatus, groupPantry, type PantryItem } from '../../src/utils/pantryView'
@@ -86,7 +87,13 @@ export default function PantryScreen() {
     <View style={s.container}>
       <View style={s.headerRow}>
         <Text style={s.title}>Despensa</Text>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity
+          testID="screen-back"
+          accessibilityRole="button"
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+          onPress={() => safeBack(router, '/')}
+        >
           <Text style={s.backLink}>‹ Volver</Text>
         </TouchableOpacity>
       </View>

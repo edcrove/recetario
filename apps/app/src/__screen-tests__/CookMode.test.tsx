@@ -156,7 +156,7 @@ describe('CookModeScreen step timer (tap-to-start)', () => {
     expect(stopSpeech).toHaveBeenCalled()
   })
 
-  it('"Volver a la receta" closes the sheet without logging anything', async () => {
+  it('"Seguir cocinando" closes the sheet without logging anything', async () => {
     wrap()
     fireEvent.click(await screen.findByTestId('cook-next'))
     fireEvent.click(screen.getByTestId('cook-finish'))

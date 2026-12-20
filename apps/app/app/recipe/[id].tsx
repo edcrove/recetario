@@ -306,13 +306,6 @@ export default function RecipeDetailScreen() {
               <>
                 <View style={s.sectionHeader}>
                   <Text style={s.sectionTitle}>Preparación</Text>
-                  <TouchableOpacity
-                    testID="recipe-detail-cook"
-                    style={s.cookBtn}
-                    onPress={startCooking}
-                  >
-                    <Text style={s.cookBtnText}>Iniciar cocina</Text>
-                  </TouchableOpacity>
                 </View>
                 {recipe.steps.map((step, i) => (
                   <View key={i} style={s.step}>
@@ -362,7 +355,7 @@ export default function RecipeDetailScreen() {
       {recipe.steps.length > 0 && (
         <View style={s.cookBar}>
           <TouchableOpacity
-            testID="recipe-cook-bar"
+            testID="recipe-detail-cook"
             accessibilityRole="button"
             style={s.cookBarBtn}
             onPress={startCooking}
@@ -502,14 +495,6 @@ const makeStyles = (c: ThemeColors) =>
     sessionLeft: { flex: 1, marginRight: 12 },
     sessionDate: { fontSize: 14, fontWeight: '600', color: c.ink },
     sessionNote: { fontSize: 13, color: c.inkSoft, marginTop: 2 },
-    cookBtn: {
-      paddingHorizontal: 12,
-      minHeight: 44,
-      justifyContent: 'center',
-      backgroundColor: c.sage,
-      borderRadius: 8,
-    },
-    cookBtnText: { color: c.surface, fontWeight: '600', fontSize: 13 },
     ingredient: { fontSize: 15, marginBottom: 4, paddingLeft: 4, color: c.ink },
     step: { flexDirection: 'row', marginBottom: 12, gap: 8 },
     stepNum: { fontWeight: 'bold', color: c.terracotta, width: 24 },

@@ -3,7 +3,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ShoppingListEntry } from '@recetario/shared'
 
-const { mockShoppingList, mockSetCheck, mockBack } = vi.hoisted(() => ({
+const { mockShoppingList, mockSetCheck, mockBack, mockReplace, mockCanGoBack } = vi.hoisted(() => ({
+  mockReplace: vi.fn(),
+  mockCanGoBack: vi.fn(() => true),
   mockShoppingList: vi.fn(),
   mockSetCheck: vi.fn().mockResolvedValue({ ok: true }),
   mockBack: vi.fn(),
@@ -14,7 +16,12 @@ vi.mock('../api/client', () => ({
 }))
 
 vi.mock('expo-router', () => ({
-  useRouter: () => ({ push: vi.fn(), back: mockBack, replace: vi.fn() }),
+  useRouter: () => ({
+    push: vi.fn(),
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+  }),
   useLocalSearchParams: () => ({ weekStart: '2026-07-06' }),
 }))
 
@@ -133,6 +140,15 @@ describe('ShoppingListScreen', () => {
     await screen.findByText('No hay ingredientes para esta semana')
     fireEvent.click(screen.getByText('‹ Menú'))
     expect(mockBack).toHaveBeenCalled()
+  })
+
+  it('opened from a link or after a reload, the back link goes to the menu', async () => {
+    mockShoppingList.mockResolvedValue([])
+    mockCanGoBack.mockReturnValueOnce(false)
+    wrap(<ShoppingListScreen />)
+    await screen.findByText('No hay ingredientes para esta semana')
+    fireEvent.click(screen.getByText('‹ Menú'))
+    expect(mockReplace).toHaveBeenCalledWith('/menu')
   })
 })
 

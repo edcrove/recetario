@@ -390,7 +390,7 @@ export default function CookModeScreen() {
               disabled={logSessionMutation.isPending}
               onPress={() => setShowRating(false)}
             >
-              <Text style={s.skipText}>Volver a la receta</Text>
+              <Text style={s.skipText}>Seguir cocinando</Text>
             </TouchableOpacity>
           </View>
         </View>

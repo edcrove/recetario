@@ -121,6 +121,7 @@ export default function MenuWeekScreen() {
       staleTime: 60_000,
     })),
   })
+  const failedIds = new Set(recipeIds.filter((_, i) => recipeQueries[i]?.isError))
   const recipesById = new Map(
     recipeQueries.flatMap((q) => (q.data ? [[q.data.id, q.data] as const] : [])),
   )
@@ -213,9 +214,19 @@ export default function MenuWeekScreen() {
                               {entry.recipeName ?? 'Receta'}
                             </Text>
                             <Text style={s.entryServings}>{entry.servings} porc.</Text>
-                            {recipesById.get(entry.recipeId) && (
-                              <AllergenBadge recipe={recipesById.get(entry.recipeId)!} showLabel />
-                            )}
+                            {/* Own line, so the pill never squeezes the dish name */}
+                            <View style={s.entryBadgeLine}>
+                              {recipesById.get(entry.recipeId) ? (
+                                <AllergenBadge
+                                  recipe={recipesById.get(entry.recipeId)!}
+                                  showLabel
+                                />
+                              ) : failedIds.has(entry.recipeId) ? (
+                                <Text style={s.entryUnchecked}>
+                                  ⚠️ No pudimos revisar alérgenos
+                                </Text>
+                              ) : null}
+                            </View>
                           </TouchableOpacity>
                           {canEdit(entry) && (
                             <TouchableOpacity
@@ -297,7 +308,12 @@ export default function MenuWeekScreen() {
       ))}
 
       {/* Edit servings modal */}
-      <Modal visible={editing !== null} transparent animationType="fade">
+      <Modal
+        visible={editing !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditing(null)}
+      >
         <View style={s.modalOverlay}>
           <View style={s.modalCard}>
             <Text style={s.modalTitle}>{editing?.recipeName ?? 'Receta'}</Text>
@@ -491,6 +507,8 @@ const makeStyles = (c: ThemeColors) =>
     },
     slotLabel: { width: 80, fontSize: 12, color: c.inkSoft, flexShrink: 0, paddingTop: 4 },
     slotContent: { flex: 1, gap: 4 },
+    entryBadgeLine: { flexBasis: '100%' },
+    entryUnchecked: { fontSize: 12, color: c.inkSoft },
     quickAddRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -509,7 +527,7 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.surface,
     },
     weekLabelBox: { alignItems: 'center' },
-    thisWeekBtn: { minHeight: 32, justifyContent: 'center' },
+    thisWeekBtn: { minHeight: 44, justifyContent: 'center' },
     entryChip: {
       flexDirection: 'row',
       alignItems: 'center',

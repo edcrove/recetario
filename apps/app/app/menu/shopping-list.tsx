@@ -10,6 +10,7 @@ import { useState } from 'react'
 import * as Clipboard from 'expo-clipboard'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { safeBack } from '../../src/utils/safeBack'
 import { api } from '../../src/api/client'
 import type { ShoppingListEntry } from '@recetario/shared'
 import { formatShoppingQty } from '../../src/utils/menuLogic'
@@ -108,7 +109,13 @@ export default function ShoppingListScreen() {
     <View style={styles.container}>
       <View style={styles.headerRow}>
         <Text style={styles.title}>Lista de Compras</Text>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity
+          testID="screen-back"
+          accessibilityRole="button"
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+          onPress={() => safeBack(router, '/menu')}
+        >
           <Text style={styles.backLink}>‹ Menú</Text>
         </TouchableOpacity>
       </View>
