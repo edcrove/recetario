@@ -128,6 +128,9 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'croissant',
       'brownie',
       'bay biscuit',
+      'bizcocho',
+      'factura',
+      'churro',
     ],
     except: [
       'harina de maiz',
@@ -210,6 +213,12 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'provoleta',
       'gouda',
       'casancrem',
+      'salsa blanca',
+      'cremoso',
+      'danbo',
+      'helado',
+      'semiamargo',
+      'dambo',
     ],
     except: [
       'leche de coco',
@@ -319,6 +328,10 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'cigala',
       'bogavante',
       'krill',
+      // Surimi sticks often carry crustacean extract
+      'kanikama',
+      'kani kama',
+      'surimi',
       'fruto de mar',
     ],
   },
@@ -560,8 +573,10 @@ export function ingredientHasAllergen(ingredientName: string, allergen: string):
   // "Harina o premezcla sin TACC", "Puré sin leche con manteca": a free-from
   // label only covers its own part of the line, so each alternative or
   // addition is checked on its own and any of them is enough to warn.
-  // Brackets just set an option apart: "Harina (o premezcla sin TACC)"
-  const line = ingredientName.replace(/[()[\]{}]/g, ' ').replace(/\só\s/gi, ' o ')
+  const line = resolveBrackets(ingredientName)
+    .replace(/\só\s/gi, ' o ')
+    // "2huevos", "200gr" → amount and word apart
+    .replace(/(\d)(\p{L})/gu, '$1 $2')
   const pieces = line.split(SEPARATOR)
   if (pieces.length === 1) return partHasAllergen(line, key)
   // Odd indexes are the separators, even ones the parts
@@ -591,8 +606,29 @@ export function ingredientHasAllergen(ingredientName: string, allergen: string):
 }
 
 /** Splits a line into the products it names: "x o y", "x con y", "x y y", "x, y". */
+/**
+ * Brackets, read the way people write them:
+ * - "(sin TACC)", "(sin TACC certificada)": a label of the product before it;
+ * - "(o premezcla sin TACC)": an option, like any other "o";
+ * - "(pueden ser comunes)", "(comunes también)": "or the usual kind";
+ * - anything else ("(pueden ser sin TACC)", "(opcional)") is a side note that
+ *   never clears the product before it.
+ */
+function resolveBrackets(name: string): string {
+  return name.replace(/[([{]([^)\]}]*)[)\]}]?/g, (_m, inner: string) => {
+    const text = inner.trim()
+    if (PURE_LABEL.test(text)) return ` ${text} `
+    if (/^(?:o|u|ó)\s/i.test(text)) return ` ${text} `
+    if (/\b(?:comun(?:es)?|común|normal(?:es)?|regular(?:es)?)\b/i.test(text)) return ' o comunes '
+    return ` ; ${text} ; `
+  })
+}
+
+const PURE_LABEL =
+  /^(?:sin|s\/)\s*(?:tacc|t\.?\s*a\.?\s*c\.?\s*c\.?|gluten|lactosa|leche|lácteos|lacteos|huevo|az[uú]car|sal)(?:\s+certificad[oa]s?)?$|^(?:libres?\s+de\s+\S+|apt[oa]s?\s+(?:para\s+)?cel[ií]acos?)$/i
+
 const ALTERNATIVES =
-  /,|;|\s+y\s*\/\s*o\s+|(?<!\d)\/(?!\d)(?!\s*t\.?\s*a\.?\s*c)|\s(?:o|u|con|y|e|más|mas)\s/i
+  /,|;|\+|&|\s+y\s*\/\s*o\s+|(?<!\d)\/(?!\d)(?!\s*t\.?\s*a\.?\s*c)|\s(?:o|u|con|y|e|más|mas)\s/i
 
 /**
  * "Fideos sin TACC o comunes": a second option that only says "the usual kind"
@@ -617,8 +653,15 @@ const MEASURE =
  */
 function headNoun(text: string): string {
   const words = text.trim().split(/\s+/)
-  return words.find((w) => !MEASURE.test(w.replace(/[.,]$/, ''))) ?? text
+  const at = words.findIndex((w) => !MEASURE.test(w.replace(/[.,]$/, '')))
+  if (at < 0) return text
+  // "Tapas de empanada", "Masa de pizza", "Salsa de soja": the noun needs its "de X"
+  if (KEEP_DE.test(words[at]!) && /^del?$/i.test(words[at + 1] ?? '') && words[at + 2])
+    return words.slice(at, at + 3).join(' ')
+  return words[at]!
 }
+
+const KEEP_DE = /^(?:tapas?|masas?|salsas?|pastas?|pan(?:es)?)$/i
 
 function partHasAllergen(ingredientName: string, key: Allergen): boolean {
   // "Manteca:", "Huevos!": punctuation must not hide a word
@@ -634,7 +677,11 @@ function partHasAllergen(ingredientName: string, key: Allergen): boolean {
   for (const phrase of partialFree) padded = padded.split(` ${phrase} `).join('  ')
   if ((RAW_TERMS[key] ?? []).some((t) => raw.includes(` ${t} `))) return true
   for (const phrase of except) padded = padded.split(` ${phrase} `).join('  ')
-  return terms.some((t) => hasPhrase(padded, t))
+  if (terms.some((t) => hasPhrase(padded, t))) return true
+  // Loanwords pluralize with a bare "s" after a consonant ("croissants",
+  // "yogurts") and normalization leaves them plural: try them singular too
+  const singular = padded.replace(/([bcdfgjklmnpqrtvwxz])s(?= )/g, '$1')
+  return singular !== padded && terms.some((t) => hasPhrase(singular, t))
 }
 
 /**

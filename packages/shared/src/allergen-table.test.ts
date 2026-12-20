@@ -498,3 +498,43 @@ describe('allergen table: round 4 lines', () => {
     expect(ingredientHasAllergen(ingredient, allergen)).toBe(expected)
   })
 })
+
+// Verification round 5 (2026-12-20)
+const ROUND5: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
+  ['Fideos a elección (pueden ser sin TACC)', 'gluten', true],
+  ['Avena (sin TACC opcional)', 'gluten', true],
+  ['Harina leudante (también sirve sin TACC)', 'gluten', true],
+  ['Galletitas de vainilla (pueden ser sin TACC)', 'gluten', true],
+  ['Fideos sin TACC (pueden ser comunes)', 'gluten', true],
+  ['Fideos sin TACC (comunes también sirven)', 'gluten', true],
+  ['Harina sin TACC (sirve común)', 'gluten', true],
+  ['Fideos sin TACC + pan rallado', 'gluten', true],
+  ['Fideos sin TACC & pan rallado', 'gluten', true],
+  ['Tapas de empanada sin TACC o criollas', 'gluten', true],
+  ['2 croissants', 'gluten', true],
+  ['Yogurts bebibles', 'leche', true],
+  ['Bay biscuits', 'gluten', true],
+  ['1 taza de salsa blanca', 'leche', true],
+  ['200 g de cremoso', 'leche', true],
+  ['Queso danbo', 'leche', true],
+  ['Facturas', 'gluten', true],
+  ['Churros', 'gluten', true],
+  ['Bizcochos', 'gluten', true],
+  ['2huevos', 'huevo', true],
+  ['Kanikama', 'crustaceos', true],
+  ['Helado de vainilla', 'leche', true],
+  ['Chocolate sin leche o semiamargo', 'leche', true],
+  // Labels in brackets still clear their own product
+  ['Fideos (sin TACC)', 'gluten', false],
+  ['Fideos (sin TACC certificados)', 'gluten', false],
+  ['Fideos sin TACC (de arroz)', 'gluten', false],
+  ['Premezcla (apta celíacos)', 'gluten', false],
+  ['Fideos sin TACC', 'gluten', false],
+  ['Galletitas sin TACC y dulce de membrillo', 'gluten', false],
+]
+
+describe('allergen table: round 5 lines', () => {
+  it.each(ROUND5)('"%s" / %s → %s', (ingredient, allergen, expected) => {
+    expect(ingredientHasAllergen(ingredient, allergen)).toBe(expected)
+  })
+})
