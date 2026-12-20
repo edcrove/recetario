@@ -473,11 +473,13 @@ const makeStyles = (c: ThemeColors) =>
     shoppingBtn: {
       margin: 12,
       padding: 12,
-      backgroundColor: c.sage,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.line,
       borderRadius: 8,
       alignItems: 'center',
     },
-    shoppingBtnText: { color: c.surface, fontWeight: '600' },
+    shoppingBtnText: { color: c.ink, fontWeight: '700' },
     dayCard: {
       marginHorizontal: 12,
       marginBottom: 12,

@@ -86,9 +86,9 @@ export function AllergenWarning({ recipe }: Props) {
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     container: {
-      backgroundColor: c.warningSoft,
+      backgroundColor: c.allergenSoft,
       borderLeftWidth: 3,
-      borderLeftColor: c.warning,
+      borderLeftColor: c.allergen,
       borderRadius: 8,
       padding: 10,
       marginVertical: 8,
@@ -96,9 +96,9 @@ const makeStyles = (c: ThemeColors) =>
     },
     row: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
     icon: { fontSize: 14 },
-    text: { flex: 1, fontSize: 13, color: c.warningInk, lineHeight: 18 },
+    text: { flex: 1, fontSize: 13, color: c.allergenInk, lineHeight: 18 },
     bold: { fontWeight: '700' },
-    caveat: { fontSize: 12, color: c.warningInk, fontStyle: 'italic', marginTop: 2 },
+    caveat: { fontSize: 12, color: c.allergenInk, fontStyle: 'italic', marginTop: 2 },
     note: { fontSize: 12, color: c.inkSoft, fontStyle: 'italic', marginVertical: 8 },
     unchecked: {
       fontSize: 13,

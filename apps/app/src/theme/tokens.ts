@@ -30,6 +30,10 @@ export interface ThemeColors {
   warning: string
   warningSoft: string
   warningInk: string
+  /** Reserved for allergy warnings (Cocina cálida: red means allergen), nothing else. */
+  allergen: string
+  allergenSoft: string
+  allergenInk: string
 }
 
 export const lightColors: ThemeColors = {
@@ -49,6 +53,9 @@ export const lightColors: ThemeColors = {
   warning: '#B7791F',
   warningSoft: '#FBF0D9',
   warningInk: '#5C3D0E',
+  allergen: '#B3261E',
+  allergenSoft: '#FBE4E1',
+  allergenInk: '#6E1712',
 }
 
 // Mirrored, not naively inverted: warm charcoal grounds and a brighter
@@ -70,6 +77,9 @@ export const darkColors: ThemeColors = {
   warning: '#E0B25C',
   warningSoft: '#3A2E17',
   warningInk: '#F6E3B8',
+  allergen: '#F2B8B5',
+  allergenSoft: '#3A1D1B',
+  allergenInk: '#F9DEDC',
 }
 
 /** Warm serif display stack for recipe/section titles. */

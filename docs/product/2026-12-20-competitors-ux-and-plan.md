@@ -3,40 +3,60 @@
 Outcome of the audit loop on branch `fix/audit-loop-2026-12`: where Recetario stands against the
 apps people already use, what the design/UX study found and fixed, and what is left, in order.
 
-## 1. Competitor comparison
+## 1. Competitor comparison (verified 2026-12-20)
 
-Compared: Paprika 3, Mela, Mealie, Tandoor, Samsung Food, Plan to Eat, AnyList, KptnCook,
-Cookpad, Recipe Keeper (sources: App Store listings, vendor sites, selfhosting.sh, AlternativeTo;
-prices vary by country). ✓ has · ~ partial/paid · ✗ no · ? unconfirmed.
+Every cell checked against a primary source (official site, help center, App Store listing,
+project docs), numbered below. ✓ has · ~ partial (why) · ✗ absent (evidence) · ? unverifiable
+after two searches · "nl" = left out of the official feature list (weak evidence of absence).
+Paprika 3 became Paprika 4 (free + Premium) in Nov 2026.
 
-| Capability                      | Paprika | Mela   | Mealie | Tandoor | Samsung Food | Plan to Eat | AnyList | KptnCook | Cookpad | Recipe Keeper | **Recetario**            |
-| ------------------------------- | ------- | ------ | ------ | ------- | ------------ | ----------- | ------- | -------- | ------- | ------------- | ------------------------ |
-| Import from URL                 | ✓       | ✓      | ✓      | ✓       | ✓            | ✓           | ~       | ~        | ✓       | ✓             | ✓ (agent via MCP)        |
-| Import from photo/OCR           | ?       | ✓      | ✗      | ~       | ?            | ?           | ?       | ✗        | ✓       | ✓             | ✗                        |
-| Share sheet / browser extension | ✓       | ✓      | ?      | ?       | ✓            | ✓           | ✓       | ✗        | ✓       | ✓             | ✗                        |
-| Recipe photos                   | ✓       | ✓      | ✓      | ✓       | ✓            | ✓           | ✓       | ✓        | ✓       | ✓             | ✗                        |
-| Offline                         | ✓       | ✓      | ~      | ~       | ?            | ?           | ✓       | ?        | ?       | ✓             | ✗                        |
-| Cook mode / keep awake / timers | ✓       | ✓      | ?      | ?       | ✓            | ?           | ?       | ✓        | ?       | ~             | ✓                        |
-| Scaling / unit conversion       | ✓       | ✓      | ✓      | ✓       | ✓            | ✓           | ✓       | ✓        | ?       | ✓             | ✓                        |
-| Meal planner                    | ✓       | ✓      | ✓      | ✓       | ✓            | ✓           | ✓       | ✓        | ✗       | ✓             | ✓                        |
-| Shopping list by aisle          | ✓       | ~      | ✓      | ✓       | ?            | ✓           | ✓       | ?        | ✗       | ✓             | ✓                        |
-| Pantry with expiry              | ✓       | ✗      | ✗      | ~       | ~            | ✗           | ✗       | ✗        | ✗       | ✗             | ✓                        |
-| Nutrition with goals            | ?       | ✗      | ~      | ~       | ✓            | ?           | ✗       | ~        | ✗       | ?             | ✓ (day and meal targets) |
-| Household sharing with roles    | ✗       | ~      | ✓      | ✓       | ✓            | ?           | ✓       | ?        | ✗       | ✓             | ✓                        |
-| Allergy warnings per person     | ✗       | ✗      | ✗      | ✗       | ~            | ✗           | ✗       | ?        | ✗       | ✗             | ✓                        |
-| Export / backup                 | ?       | ?      | ?      | ?       | ?            | ?           | ?       | ✗        | ✗       | ~             | ✓ (JSON, this branch)    |
-| Installable on phones           | native  | native | PWA    | PWA     | native       | native      | native  | native   | native  | native        | ✓ PWA (this branch)      |
+| Capability                  | Paprika 4            | Mela                       | Mealie                      | Tandoor                | Samsung Food                  | Plan to Eat         | AnyList                        | KptnCook                  | Cookpad                      | Recipe Keeper          | **Recetario**                        |
+| --------------------------- | -------------------- | -------------------------- | --------------------------- | ---------------------- | ----------------------------- | ------------------- | ------------------------------ | ------------------------- | ---------------------------- | ---------------------- | ------------------------------------ |
+| URL import                  | ✓[1]                 | ✓[6]                       | ✓[8]                        | ✓[14]                  | ✓[17]                         | ✓[21]               | ✓[26]                          | ✗ curated only [28]       | ✓ Premium for unlimited [31] | ✓[33]                  | ✓ via agent (MCP)                    |
+| Photo/OCR import            | ~ Premium [2]        | ~ book scan [5]            | ✓ needs AI provider [8]     | ✓ AI [15]              | ✓ handwritten [17]            | ✓[23]               | ✗[26]                          | ✗ nl                      | ✓ handwritten [30]           | ✓ handwritten [32]     | ✗                                    |
+| Share sheet / extension     | ~ in-app browser [1] | ✓[5]                       | ~ bookmarklet [8]           | ?                      | ✓[17]                         | ✓ clipper [21]      | ✓[26]                          | ✗ nl                      | ✓[31]                        | ✓[33]                  | ✗                                    |
+| Recipe photos               | ✓[1]                 | ✓[5]                       | ✓[10]                       | ✓[14]                  | ✓[17]                         | ✓[23]               | ✓[24]                          | ✓[29]                     | ✓[30]                        | ✓[32]                  | ✗                                    |
+| Offline                     | ✓[1]                 | ✓[5]                       | ~ list only [10]            | ~ cached [16]          | ?                             | ✓[22]               | ?                              | ?                         | ?                            | ✓[33]                  | ✗                                    |
+| Cook mode / awake / timers  | ✓[1][2]              | ✓[6]                       | ~ no timers documented [10] | ~ timers [15]          | ~ Food+ [17][19]              | ✓[21][22]           | ✓[25]                          | ✓[28][29]                 | ?                            | ~ no timers [33]       | ✓                                    |
+| Scaling / unit conversion   | ✓/✓[2]               | ~[6]                       | ✓/~[9]                      | ✓/✓[16]                | ~ Food+[17]                   | ✓/✓[23]             | ✓/✗[26]                        | ✓/?[29]                   | ?                            | ✓/✓[33]                | ✓/✓                                  |
+| Meal planner                | ✓[1]                 | ✓ Calendar [6]             | ✓[8]                        | ✓[14]                  | ✓[17]                         | ✓[21]               | ✓[24]                          | ~ Premium [28]            | ✓[30]                        | ✓[33]                  | ✓                                    |
+| List by aisle               | ✓[1]                 | ~ Reminders [5]            | ✓[8]                        | ✓[13]                  | ?                             | ✓[21]               | ✓[25]                          | ✓[29]                     | ?                            | ✓[33]                  | ✓                                    |
+| Pantry with expiry          | ✓[3][4]              | ✗ nl                       | ✗[8]                        | ~ no expiry [14]       | ~ use-by dates [18]           | ✗[22]               | ✗[26]                          | ~ no expiry [29]          | ~ search only [30]           | ✗[33]                  | ✓                                    |
+| Nutrition with goals        | ~ no goals [2]       | ✗[5]                       | ~ no goals [11]             | ~ no daily goals [14]  | ✓ daily [17]                  | ✓ macros [22]       | ✗[26]                          | ~ goals [29]              | ✗ nl                         | ~ no goals [33]        | ✓ per day and per meal               |
+| Household roles             | ~ no roles [3]       | ~ all edit [5]             | ✓[8]                        | ✓[12]                  | ~ shared lists [17]           | ~ shared login [21] | ~ no roles [27]                | ~ paid [29]               | ✗[30]                        | ~[33]                  | ✓ owner/admin/member/viewer          |
+| Allergy warnings per person | ✗                    | ✗                          | ✗                           | ✗ recipe property [16] | ~ avoided in suggestions [18] | ✗                   | ✗                              | ~ account exclusions [28] | ✗ filters [30]               | ✗                      | ✓ incl. diners without account       |
+| Export / backup             | ✓[3]                 | ✓[11]                      | ✓[10]                       | ✓[11]                  | ?                             | ✓ web [23]          | ~ one at a time [26]           | ?                         | ?                            | ✓[34]                  | ✓ JSON (this branch)                 |
+| Platforms                   | native [1]           | Apple only [5]             | PWA [10]                    | PWA                    | native+web [17]               | native+web [21]     | native+web [25]                | native [28]               | native [30]                  | native+web [32]        | PWA (this branch)                    |
+| Price (USD)                 | free; $14.99/yr [2]  | $6.99 + $14.99 once [6][7] | free                        | free / €4.99/mo [14]   | free; $59.99/yr [17]          | $49/yr [21]         | free; $14.99/yr household [25] | €39.99/yr [28]            | free; Premium [30]           | free; $19.99 once [33] | free, self-hosted (~US$5/mo Railway) |
 
-**Where Recetario is genuinely different:** per-person allergy warnings for everyone at the table
-(diners without accounts included), pantry-aware suggestions and shopping, nutrition targets per
-meal, cooking history with ratings, Rioplatense language throughout, agent-first import.
+**What is genuinely Recetario's:** allergy warnings per person at the table, including diners
+without an account (nobody documents this; Samsung Food comes closest); nutrition targets per
+meal; pantry, suggestions and shopping wired together; Rioplatense language; agent-first import.
+Pantry with expiry (Paprika, Samsung Food) and daily nutrition goals (Samsung Food, Plan to Eat)
+are not unique.
 
-**Table stakes still missing, most expected first:** recipe photos, import from the phone's share
-sheet, offline, photo/handwritten-recipe import.
+**Table stakes missing (how many of the 10 have it):** recipe photos (10/10), share-sheet import
+(7/10 full), photo/handwritten import (7/10, 3 with handwriting), offline (4/10 full).
 
-**UX patterns worth copying:** tap a time in a step to start a timer (Paprika); several recipes
-in cook mode, timers on the lock screen (Mela); the plan generates the list, drag-and-drop planner
-(Plan to Eat, Mealie); use-it-up suggestions from what expires (Samsung Food).
+**UX patterns worth copying:** tap a time in a step to start a timer (Paprika); cook mode with
+screen kept on and lock-screen timers (Mela); the plan generates the list (Plan to Eat, Mealie);
+use-it-up suggestions from what expires (Samsung Food).
+
+Sources: [1] paprikaapp.com · [2] apps.apple.com/us/app/-/id1303222868 · [3] paprikaapp.com/help/mac ·
+[4] trmnl.com/recipes/paprika-groceries-pantry-500937 · [5] mela.recipes/help ·
+[6] apps.apple.com/us/app/id1548466041 · [7] apps.apple.com/us/app/mela-recipe-manager/id1568924476 ·
+[8] mealie.io/documentation/getting-started/features · [9] newreleases.io (Mealie v3.13.0) ·
+[10] cooklang.org/blog/40-mealie-review (competitor-written) · [11] docs.tandoor.dev/features/import_export ·
+[12] docs.tandoor.dev/system/permissions · [13] docs.tandoor.dev/features/shopping · [14] tandoor.dev ·
+[15] newreleases.io (Tandoor 2.0.0) · [16] newreleases.io (Tandoor 1.5.0) · [17] apps.apple.com/us/app/id1133637674 ·
+[18] news.samsung.com/za (IFA 2024, snippet only) · [19] samsung.com/us/explore/brand/samsung-food ·
+[21] plantoeat.com/pricing · [22] learn.plantoeat.com/help/app-release-notes ·
+[23] learn.plantoeat.com/help/export-your-recipe-book · [24] anylist.com/complete ·
+[25] apps.apple.com/us/app/anylist-grocery-shopping-list/id522167641 · [26] help.anylist.com/topics/recipes ·
+[27] help.anylist.com/articles/share-recipes-meal-plan · [28] kptncook.com/plans ·
+[29] apps.apple.com/us/app/kptncook-recipes-cooking/id795495986 · [30] apps.apple.com/us/app/cookpad-recipe-app/id585332633 ·
+[31] blog.cookpad.com (recipe import) · [32] recipekeeperonline.com · [33] apps.apple.com/us/app/recipe-keeper/id974683711 ·
+[34] docs.recipesage.com (Recipe Keeper import, third-party).
 
 ## 2. Design and UX study
 
@@ -58,9 +78,22 @@ Fixed on this branch:
   limits; silent failures (household creation) now notify.
 - **Installable app** with manifest and icons; updates reach phones on next open.
 
+Dedicated visual-identity review against the "Cocina cálida" spec (2026-12-20): about 70%
+faithful — the warm palette and serif/sans pairing land; structure, imagery and cook mode did not.
+Fixed after that review:
+
+- **Cook mode is warm-black in both themes** with serif step text at 30px, as the spec asks.
+- **One solid CTA per screen:** "Nueva receta" stays terracotta; Menú, ¿Qué cocino?, Compras and
+  the menu's shopping-list button are quiet outlined buttons (sage was being used against its
+  meaning).
+- **Red means allergen, only:** new `allergen`/`allergenSoft`/`allergenInk` tokens, used by the
+  allergy pill, the recipe warning and Heladera; amber stays for cautions, and the config delete
+  action no longer borrows the allergy look.
+
 Open design debt (MENOR): two header systems, no bottom tab bar (library in the account menu,
 "Compras" off-screen on small phones), text-only recipe cards, desktop week as one column,
-jargon ("taxonomía"), disabled buttons by opacity.
+jargon ("taxonomía"), disabled buttons by opacity, no type/spacing scale (20 font sizes, 15 radii),
+emoji as icons, Fraunces not bundled, plain empty states, no dish-type placeholders for cards.
 
 ## 3. Plan for what is left
 

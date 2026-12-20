@@ -25,10 +25,12 @@ import {
 import { addFinishedStep, cookModeNav, dismissFinishedStep } from '../../../src/utils/cookModeNav'
 import { confirmAsync, notify } from '../../../src/utils/platformAlert'
 import type { DisplayMode } from '../../../src/utils/displayIngredient'
-import { useThemeColors, fonts, type ThemeColors } from '../../../src/theme/tokens'
+import { darkColors, fonts, type ThemeColors } from '../../../src/theme/tokens'
 
 export default function CookModeScreen() {
-  const colors = useThemeColors()
+  // Cook mode is warm-black in both themes: readable from a distance, easy on
+  // the eyes in a dim kitchen (Cocina cálida spec)
+  const colors = darkColors
   const s = makeStyles(colors)
   const params = useLocalSearchParams<{ id: string; servings?: string; mode?: string }>()
   const id = params.id
@@ -474,7 +476,7 @@ const makeStyles = (c: ThemeColors) =>
     tabBtnActive: { borderBottomColor: c.terracotta },
     tabBtnText: { fontSize: 14, fontWeight: '600', color: c.inkSoft },
     tabBtnTextActive: { color: c.terracotta },
-    stepText: { fontSize: 22, lineHeight: 34, color: c.ink },
+    stepText: { fontFamily: fonts.display, fontSize: 30, lineHeight: 40, color: c.ink },
     timerRow: {
       flexDirection: 'row',
       alignItems: 'center',

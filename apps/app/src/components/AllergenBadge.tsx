@@ -45,11 +45,14 @@ export function AllergenBadge({ recipe, showLabel = false }: Props) {
       accessible
       accessibilityRole="text"
       accessibilityLabel={summary.accessibilityLabel}
-      style={[showLabel ? s.pill : s.badge, { backgroundColor: c.warningSoft }]}
+      style={[
+        showLabel ? s.pill : s.badge,
+        { backgroundColor: c.allergenSoft, borderColor: c.allergen },
+      ]}
     >
       <Text style={s.icon}>{summary.hasAllergen ? '⚠️' : '🚫'}</Text>
       {showLabel && (
-        <Text style={[s.label, { color: c.ink }]} numberOfLines={2}>
+        <Text style={[s.label, { color: c.allergenInk }]} numberOfLines={2}>
           {summary.text}
         </Text>
       )}
@@ -59,6 +62,7 @@ export function AllergenBadge({ recipe, showLabel = false }: Props) {
 
 const s = StyleSheet.create({
   badge: {
+    borderWidth: 1,
     borderRadius: 10,
     width: 20,
     height: 20,
@@ -66,6 +70,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   pill: {
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -76,5 +81,5 @@ const s = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   icon: { fontSize: 11 },
-  label: { fontSize: 12, flexShrink: 1 },
+  label: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
 })
