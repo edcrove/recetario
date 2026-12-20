@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
+import { AllergenBadge } from '../src/components/AllergenBadge'
 import { api } from '../src/api/client'
 import { ErrorState } from '../src/components/ErrorState'
 import { DIETARY_TAGS, type Recipe, type RecipeDifficulty } from '@recetario/shared'
@@ -195,6 +196,7 @@ export default function HomeScreen() {
             <Text testID={`recipe-title-${item.id}`} style={styles.cardTitle}>
               {item.title}
             </Text>
+            <AllergenBadge recipe={item} showLabel />
             <Text style={styles.cardMeta}>
               {item.category} · {item.servings} porciones
             </Text>

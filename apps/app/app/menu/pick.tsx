@@ -191,7 +191,7 @@ export default function PickRecipeScreen() {
             >
               <View style={styles.cardHeader}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
-                <AllergenBadge recipe={item} />
+                <AllergenBadge recipe={item} showLabel />
               </View>
               <Text style={styles.cardMeta}>
                 {item.category} · {item.servings} porc. base

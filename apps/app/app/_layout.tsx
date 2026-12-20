@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Text, TouchableOpacity } from 'react-native'
 import {
   Stack,
   useRouter,
@@ -37,6 +38,26 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 /** Widest content column on desktop web; phones and tablets are narrower anyway. */
 const CONTENT_MAX_WIDTH = 960
 
+/**
+ * Opened from a link or after a reload there is no screen to go back to, so
+ * the stack shows no back arrow: offer the way home instead (Auditar 2026-10-05).
+ */
+function HomeLink({ color }: { color: string }) {
+  const router = useRouter()
+  return (
+    <TouchableOpacity
+      testID="header-home"
+      accessibilityRole="link"
+      accessibilityLabel="Ir al inicio"
+      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+      onPress={() => router.replace('/')}
+    >
+      <Text style={{ color, fontWeight: '600', fontSize: 16 }}>‹ Inicio</Text>
+    </TouchableOpacity>
+  )
+}
+
 function AppStack() {
   const c = useThemeColors()
   const own = { headerShown: false }
@@ -56,7 +77,11 @@ function AppStack() {
   return (
     <NavigationThemeProvider value={navigationTheme}>
       <Stack
-        screenOptions={{
+        screenOptions={({ navigation, route }) => ({
+          headerLeft:
+            route.name !== 'index' && !navigation.canGoBack()
+              ? () => <HomeLink color={c.terracotta} />
+              : undefined,
           headerStyle: { backgroundColor: c.surface },
           headerTintColor: c.terracotta,
           headerTitleStyle: { color: c.ink, fontFamily: fonts.display },
@@ -68,7 +93,7 @@ function AppStack() {
             maxWidth: CONTENT_MAX_WIDTH,
             alignSelf: 'center',
           },
-        }}
+        })}
       >
         <Stack.Screen name="index" options={{ title: 'Recetario', ...own }} />
         <Stack.Screen name="recipe/[id]" options={{ title: 'Receta' }} />

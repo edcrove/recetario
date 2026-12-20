@@ -11,6 +11,8 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../src/api/client'
+import { ErrorState } from '../../src/components/ErrorState'
+import { loadErrorInfo } from '../../src/utils/loadError'
 import { displayIngredient } from '../../src/utils/displayIngredient'
 import type { DisplayMode } from '../../src/utils/displayIngredient'
 import { roundNutrition, scaleNutrition } from '../../src/utils/nutritionDisplay'
@@ -58,6 +60,7 @@ export default function RecipeDetailScreen() {
     data: recipe,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['recipe', id],
     queryFn: () => api.recipes.get(id),
@@ -115,12 +118,16 @@ export default function RecipeDetailScreen() {
         <ActivityIndicator size="large" />
       </View>
     )
-  if (error || !recipe)
+  if (error || !recipe) {
+    const info = loadErrorInfo(error ?? new Error('API 404'), 'la receta')
     return (
-      <View style={s.center}>
-        <Text style={s.error}>Receta no encontrada</Text>
-      </View>
+      <ErrorState
+        message={info.message}
+        onRetry={info.canRetry ? () => void refetch() : undefined}
+        onHome={() => router.replace('/')}
+      />
     )
+  }
 
   const base = recipe.servings
   const current = targetServings ?? base

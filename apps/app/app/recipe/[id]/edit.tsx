@@ -1,8 +1,10 @@
-import { View, ActivityIndicator, Text, StyleSheet } from 'react-native'
+import { View, ActivityIndicator, StyleSheet } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UpdateRecipe } from '@recetario/shared'
 import { api } from '../../../src/api/client'
+import { ErrorState } from '../../../src/components/ErrorState'
+import { loadErrorInfo } from '../../../src/utils/loadError'
 import { recipeToFormState } from '../../../src/utils/recipeForm'
 import { refreshAfter } from '../../../src/utils/menuCache'
 import { RecipeForm } from '../../../src/components/RecipeForm'
@@ -15,7 +17,11 @@ export default function EditRecipeScreen() {
   const router = useRouter()
   const queryClient = useQueryClient()
 
-  const { data: recipe, error } = useQuery({
+  const {
+    data: recipe,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['recipe', id],
     queryFn: () => api.recipes.get(id),
   })
@@ -30,16 +36,23 @@ export default function EditRecipeScreen() {
     },
   })
 
-  if (!recipe)
+  if (!recipe) {
+    if (error) {
+      const info = loadErrorInfo(error, 'la receta')
+      return (
+        <ErrorState
+          message={info.message}
+          onRetry={info.canRetry ? () => void refetch() : undefined}
+          onHome={() => router.replace('/')}
+        />
+      )
+    }
     return (
       <View style={st.center}>
-        {error ? (
-          <Text style={st.error}>Receta no encontrada</Text>
-        ) : (
-          <ActivityIndicator size="large" />
-        )}
+        <ActivityIndicator size="large" />
       </View>
     )
+  }
 
   return (
     <RecipeForm
