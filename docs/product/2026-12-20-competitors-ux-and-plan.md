@@ -107,7 +107,7 @@ emoji as icons, Fraunces not bundled, plain empty states, no dish-type placehold
 | 4   | Recipe photos (storage + upload + cards)                                                                  | Top table-stakes gap; makes lists scannable        | Done: photo by link (c5124372); upload waits for storage |
 | 5   | Bottom tab bar + one header system                                                                        | Fixes most remaining UX debt at once               | Done (D-2026-12-20-5)                                    |
 | 6   | Share-sheet import (PWA share target → agent import)                                                      | How people actually save recipes                   | Done (D-2026-12-20-3)                                    |
-| 7   | Tap a time in a step to start its timer (several timers already run at once)                              | Best-in-class cook mode                            | Agent                                                    |
+| 7   | Tap a time in a step to start its timer (several timers already run at once)                              | Best-in-class cook mode                            | Done: a step naming a time gets its timer                |
 | 8   | Offline read of recipes and the week's list                                                               | Kitchens and supermarkets have bad signal          | Done on web (D-2026-12-20-4)                             |
 
 Allergy detection stays name-based by design (the app says so): new vocabulary should keep coming

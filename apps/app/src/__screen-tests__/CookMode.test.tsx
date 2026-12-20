@@ -96,6 +96,21 @@ describe('CookModeScreen step timer (tap-to-start)', () => {
     await waitFor(() => expect(screen.queryByTestId('cook-timer')).not.toBeInTheDocument())
   })
 
+  it('offers a timer for the time a step names in its text', async () => {
+    mockGet.mockResolvedValue({
+      id: 'r1',
+      title: 'Tarta',
+      servings: 2,
+      category: 'Cena',
+      tags: [],
+      images: [],
+      ingredients: [],
+      steps: [{ text: 'Hornear 25 minutos hasta dorar.' }],
+    })
+    wrap()
+    expect(await screen.findByTestId('cook-timer')).toHaveTextContent('25:00')
+  })
+
   it('the ingredient list uses the dark cook-mode palette whatever the theme', async () => {
     const { darkColors } = await import('../theme/tokens')
     wrap()

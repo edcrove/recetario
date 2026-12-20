@@ -15,6 +15,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../src/api/client'
 import { ErrorState } from '../../../src/components/ErrorState'
 import { useCookTimers, formatTime } from '../../../src/hooks/useStepTimer'
+import { stepTimerSeconds } from '../../../src/utils/stepTime'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { IngredientChecklist } from '../../../src/components/IngredientChecklist'
 import {
@@ -120,10 +121,9 @@ export default function CookModeScreen() {
   }, [])
 
   const timers = useCookTimers(handleTimerComplete)
-  const { secondsLeft, isRunning, started } = timers.view(
-    stepIndex,
-    current?.durationSeconds ?? null,
-  )
+  // A step's own duration, else the time its text names ("hornear 25 minutos")
+  const stepSeconds = current ? stepTimerSeconds(current) : null
+  const { secondsLeft, isRunning, started } = timers.view(stepIndex, stepSeconds)
   const otherRunning = timers.running.filter((t) => t.step !== stepIndex)
 
   async function requestExit() {
@@ -287,7 +287,7 @@ export default function CookModeScreen() {
         <View style={s.body}>
           <Text style={s.stepText}>{current?.text}</Text>
 
-          {current?.durationSeconds != null && (
+          {stepSeconds != null && (
             <View style={s.timerRow}>
               <Text testID="cook-timer" style={[s.timerChip, secondsLeft === 0 && s.timerChipDone]}>
                 {formatTime(secondsLeft)}
@@ -295,7 +295,7 @@ export default function CookModeScreen() {
               <TouchableOpacity
                 testID="cook-timer-toggle"
                 style={s.timerBtn}
-                onPress={() => timers.toggle(stepIndex, current.durationSeconds ?? null)}
+                onPress={() => timers.toggle(stepIndex, stepSeconds)}
               >
                 <Text style={s.timerBtnText}>
                   {isRunning ? 'Pausar' : started ? 'Reanudar' : 'Iniciar'}
