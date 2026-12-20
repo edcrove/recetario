@@ -285,7 +285,7 @@ const makeStyles = (c: ThemeColors) =>
       height: 28,
       borderRadius: 8,
       borderWidth: 2,
-      borderColor: c.line,
+      borderColor: c.inkSoft,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.surface,

@@ -15,6 +15,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../src/api/client'
 import { ErrorState } from '../../../src/components/ErrorState'
 import { useCookTimers, formatTime } from '../../../src/hooks/useStepTimer'
+import { AllergenWarning } from '../../../src/components/AllergenWarning'
 import { stepTimerSeconds } from '../../../src/utils/stepTime'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { IngredientChecklist } from '../../../src/components/IngredientChecklist'
@@ -276,13 +277,21 @@ export default function CookModeScreen() {
       </View>
 
       {tab === 'ingredients' ? (
-        <IngredientChecklist
-          ingredients={recipe?.ingredients ?? []}
-          baseServings={recipe?.servings ?? 1}
-          targetServings={targetServings ?? 1}
-          mode={mode}
-          colors={colors}
-        />
+        <View style={{ flex: 1 }}>
+          {/* Same allergy notice as the recipe screen: cooks often only open this one */}
+          {recipe && (
+            <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+              <AllergenWarning recipe={recipe} />
+            </View>
+          )}
+          <IngredientChecklist
+            ingredients={recipe?.ingredients ?? []}
+            baseServings={recipe?.servings ?? 1}
+            targetServings={targetServings ?? 1}
+            mode={mode}
+            colors={colors}
+          />
+        </View>
       ) : (
         <View style={s.body}>
           <Text style={s.stepText}>{current?.text}</Text>

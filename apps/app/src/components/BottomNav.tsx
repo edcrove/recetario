@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
 import { NAV_ITEMS, activeNavHref, navMode, showsBottomNav } from '../utils/bottomNav'
 import { useThemeColors, type } from '../theme/tokens'
@@ -54,7 +54,15 @@ export function BottomNav() {
 }
 
 const s = StyleSheet.create({
-  bar: { flexDirection: 'row', borderTopWidth: 1, paddingBottom: 4 },
+  bar: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    // index.html uses viewport-fit=cover: keep the labels above the home indicator
+    paddingBottom:
+      Platform.OS === 'web'
+        ? ('calc(4px + env(safe-area-inset-bottom, 0px))' as unknown as number)
+        : 4,
+  },
   item: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
   icon: { fontSize: 20 },
   label: { fontSize: type.xs, fontWeight: '600' },

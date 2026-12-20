@@ -51,11 +51,7 @@ export function AllergenBadge({ recipe, showLabel = false }: Props) {
       ]}
     >
       <Text style={s.icon}>{summary.hasAllergen ? '⚠️' : '🚫'}</Text>
-      {showLabel && (
-        <Text style={[s.label, { color: c.allergenInk }]} numberOfLines={2}>
-          {summary.text}
-        </Text>
-      )}
+      {showLabel && <Text style={[s.label, { color: c.allergenInk }]}>{summary.text}</Text>}
     </View>
   )
 }

@@ -2,14 +2,17 @@ import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-const { mockGet, mockLog, mockConfirm, router, params, checklistColors } = vi.hoisted(() => ({
-  checklistColors: vi.fn(),
-  mockGet: vi.fn(),
-  mockLog: vi.fn(),
-  mockConfirm: vi.fn(),
-  router: { back: vi.fn(), push: vi.fn(), replace: vi.fn(), canGoBack: vi.fn(() => true) },
-  params: { current: { id: 'r1' } as Record<string, string> },
-}))
+const { mockGet, mockLog, mockConfirm, router, params, checklistColors, mockProfile } = vi.hoisted(
+  () => ({
+    mockProfile: vi.fn().mockResolvedValue({ allergens: [], dietaryRestrictions: [] }),
+    checklistColors: vi.fn(),
+    mockGet: vi.fn(),
+    mockLog: vi.fn(),
+    mockConfirm: vi.fn(),
+    router: { back: vi.fn(), push: vi.fn(), replace: vi.fn(), canGoBack: vi.fn(() => true) },
+    params: { current: { id: 'r1' } as Record<string, string> },
+  }),
+)
 vi.mock('../components/IngredientChecklist', async (importOriginal) => {
   const real = await importOriginal<typeof import('../components/IngredientChecklist')>()
   return {
@@ -21,8 +24,14 @@ vi.mock('../components/IngredientChecklist', async (importOriginal) => {
 })
 
 vi.mock('../api/client', () => ({
-  api: { recipes: { get: mockGet }, cookSessions: { log: mockLog } },
+  api: {
+    recipes: { get: mockGet },
+    cookSessions: { log: mockLog },
+    auth: { getProfile: mockProfile },
+    households: { mine: vi.fn().mockResolvedValue([]) },
+  },
 }))
+vi.mock('../providers/AuthProvider', () => ({ useAuth: () => ({ token: 't', userId: 'me' }) }))
 vi.mock('expo-router', () => ({
   useLocalSearchParams: () => params.current,
   useRouter: () => router,
@@ -94,6 +103,23 @@ describe('CookModeScreen step timer (tap-to-start)', () => {
     // Advance to step 2 (no durationSeconds) → timer disappears.
     fireEvent.click(screen.getByTestId('cook-next'))
     await waitFor(() => expect(screen.queryByTestId('cook-timer')).not.toBeInTheDocument())
+  })
+
+  it('warns about the household allergies above the ingredients', async () => {
+    mockProfile.mockResolvedValueOnce({ allergens: ['huevo'], dietaryRestrictions: [] })
+    mockGet.mockResolvedValue({
+      id: 'r1',
+      title: 'Tortilla',
+      servings: 2,
+      category: 'Cena',
+      tags: [],
+      images: [],
+      ingredients: [{ name: 'huevo', quantity: 4, unit: 'unit' }],
+      steps: [{ text: 'Batir.' }],
+    })
+    wrap()
+    fireEvent.click(await screen.findByText('Ingredientes'))
+    expect(await screen.findByTestId('allergen-warning')).toHaveTextContent('Huevo')
   })
 
   it('offers a timer for the time a step names in its text', async () => {
