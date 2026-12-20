@@ -50,6 +50,20 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'torta',
+      'cupcake',
+      'bola de fraile',
+      'bolita de fraile',
+      'medallon de pollo',
+      'sopa de letra',
+      'sandwich',
+      'sanguche',
+      'sanguchito',
+      'tartaleta',
+      'tarteleta',
+      'croqueta',
+      'pizzeta',
+      'pancho',
       'rebozada',
       'agnolotti',
       'agnoloti',
@@ -244,6 +258,18 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   leche: {
     terms: [
+      'torta',
+      'cupcake',
+      'cookie',
+      'brownie',
+      'rocklets',
+      'napolitana',
+      'budin de pan',
+      'bola de fraile',
+      'bolita de fraile',
+      'sandwich de miga',
+      'pizzeta',
+      'chocolatada',
       'pure de papa instantaneo',
       'caesar',
       'croissant',
@@ -352,6 +378,11 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'dambo',
     ],
     except: [
+      'feta de',
+      'jamon en feta',
+      'salame en feta',
+      'mortadela en feta',
+      'fiambre en feta',
       'para pizza',
       'mantequilla de mani',
       'masa de pizza',
@@ -388,6 +419,14 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   huevo: {
     terms: [
+      'torta',
+      'cupcake',
+      'cookie',
+      'brownie',
+      'bola de fraile',
+      'bolita de fraile',
+      'croqueta',
+      'tarta pascualina',
       'bizcocho de vainilla',
       'caesar',
       'buñuelo',
@@ -648,6 +687,8 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
   // "tostada" is also a cooking word that normalization strips
   gluten: [
     'vainillas',
+    'sandwiches',
+    'cookies',
     'bastones de muzzarella',
     'bastones de mozzarella',
     'pan tostado',
@@ -912,7 +953,35 @@ function isToast(line: string): boolean {
   return /^tostadas?$/.test(headNoun(text)) && !/tostadas?\s+de\s+arroz/.test(text)
 }
 
-function partHasAllergen(ingredientName: string, key: Allergen): boolean {
+/**
+ * Base nouns a diminutive may come from: "fideítos" → fide(o), "empanaditas" →
+ * empanad(a), "camaroncitos" → camaron, "panecillos" → pan. Each candidate is
+ * tried; a wrong one simply matches nothing.
+ */
+function diminutiveBases(word: string): string[] {
+  const w = word.replace(/s$/, '')
+  const m = /^(.+?)(ecit|ecill|cit|it)([oa])$/.exec(w)
+  if (!m || m[1]!.length < 2) return []
+  const stem = m[1]!
+  return [...new Set([stem, `${stem}o`, `${stem}a`, `${stem}${m[3]}`])]
+}
+
+/** "2 huevitos", "sanguchitos de miga": the same line with the diminutive undone. */
+function undoDiminutives(line: string): { variant: string; without: string }[] {
+  const words = plainLower(line)
+    .split(/[^a-z0-9ñ]+/)
+    .filter(Boolean)
+  const out: { variant: string; without: string }[] = []
+  words.forEach((w, i) => {
+    const without = [...words.slice(0, i), ...words.slice(i + 1)].join(' ')
+    for (const base of diminutiveBases(w)) {
+      out.push({ variant: [...words.slice(0, i), base, ...words.slice(i + 1)].join(' '), without })
+    }
+  })
+  return out
+}
+
+function partHasAllergen(ingredientName: string, key: Allergen, depth = 0): boolean {
   if (key === 'gluten' && isToast(ingredientName)) return true
   // "Manteca:", "Huevos!": punctuation must not hide a word
   const ing = norm(ingredientName.replace(/[^\p{L}\p{N}\s/]+/gu, ' '))
@@ -931,7 +1000,17 @@ function partHasAllergen(ingredientName: string, key: Allergen): boolean {
   // Loanwords pluralize with a bare "s" after a consonant ("croissants",
   // "yogurts") and normalization leaves them plural: try them singular too
   const singular = padded.replace(/([bcdfgjklmnpqrtvwxz])s(?= )/g, '$1')
-  return singular !== padded && terms.some((t) => hasPhrase(singular, t))
+  if (singular !== padded && terms.some((t) => hasPhrase(singular, t))) return true
+  // Kids' food is written small: "fideítos", "empanaditas", "huevitos", "quesito"
+  // The hit must come from the undone word itself, or "pasta de membrillo"
+  // (not a diminutive) would lose its exception and read as pasta
+  return (
+    depth === 0 &&
+    undoDiminutives(ingredientName).some(
+      ({ variant, without }) =>
+        partHasAllergen(variant, key, 1) && !partHasAllergen(without, key, 1),
+    )
+  )
 }
 
 /**
