@@ -50,6 +50,28 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'panqueque',
+      'salsa blanca',
+      'bechamel',
+      'besamel',
+      'tagliatelle',
+      'cappelletti',
+      'cabello de angel',
+      'dedalito',
+      'municion',
+      'cracker',
+      'raba',
+      'nugget',
+      'patita de pollo',
+      'sandwich de miga',
+      'torta frita',
+      'pastafrola',
+      'palito salado',
+      'teriyaki',
+      'mani japones',
+      'cucurucho',
+      'cereal',
+      'barrita de cereal',
       'gluten',
       'trigo',
       'harina',
@@ -179,6 +201,29 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   leche: {
     terms: [
+      'factura',
+      'bonobon',
+      'raviol',
+      'sorrentino',
+      'canelon',
+      'cappelletti',
+      'capeletti',
+      'panqueque',
+      'crepe',
+      'medialuna',
+      'alfajor',
+      'pan dulce',
+      'chipa',
+      'pesto',
+      'cesar',
+      'salsa holandesa',
+      'scon',
+      'nutella',
+      'pizza',
+      'nesquik',
+      'toddy',
+      'postre de vainilla',
+      'bon o bon',
       'leche',
       'lacteo',
       'manteca',
@@ -271,6 +316,20 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   huevo: {
     terms: [
+      'raviol',
+      'sorrentino',
+      'canelon',
+      'cappelletti',
+      'capeletti',
+      'medialuna',
+      'alfajor de maicena',
+      'pan dulce',
+      'crema pastelera',
+      'chipa',
+      'pastafrola',
+      'flan',
+      'turron',
+      'factura',
       'huevo',
       'clara',
       'yema',
@@ -338,6 +397,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   crustaceos: {
     terms: [
+      'paella',
       'crustaceo',
       'marisco',
       'langostino',
@@ -358,6 +418,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   moluscos: {
     terms: [
+      'paella',
       'molusco',
       'marisco',
       'mejillon',
@@ -377,7 +438,18 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
     ],
   },
   // "maníes" singularizes to "manie", so the plural is listed too.
-  mani: { terms: ['mani', 'manies', 'cacahuate', 'cacahuete', 'garrapiñada', 'mantecol'] },
+  mani: {
+    terms: [
+      'bonobon',
+      'bon o bon',
+      'mani',
+      'manies',
+      'cacahuate',
+      'cacahuete',
+      'garrapiñada',
+      'mantecol',
+    ],
+  },
   frutos_secos: {
     terms: [
       'nuez',
@@ -403,6 +475,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   soja: {
     terms: [
+      'mani japones',
       'soja',
       'soya',
       'tofu',
@@ -416,12 +489,25 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
     ],
   },
   sesamo: {
-    terms: ['sesamo', 'ajonjoli', 'tahini', 'tahina', 'hummus', 'gomasio', 'zaatar', 'za atar'],
+    terms: [
+      'halva',
+      'halvah',
+      'sesamo',
+      'ajonjoli',
+      'tahini',
+      'tahina',
+      'hummus',
+      'gomasio',
+      'zaatar',
+      'za atar',
+    ],
   },
-  apio: { terms: ['apio'] },
+  apio: { terms: ['apionabo', 'cubito de caldo', 'caldo en cubo', 'apio'] },
   mostaza: { terms: ['mostaza', 'dijon'] },
   sulfitos: {
     terms: [
+      'fruta abrillantada',
+      'marrasquino',
       'sulfito',
       'metabisulfito',
       'vino',
@@ -443,6 +529,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'aceto',
       'vermu',
     ],
+    // Distilled spirit vinegar is not made from wine
+    except: ['vinagre de alcohol'],
   },
   altramuces: { terms: ['altramuz', 'lupino', 'lupin'] },
 }
@@ -601,6 +689,8 @@ export function ingredientHasAllergen(ingredientName: string, allergen: string):
   // label only covers its own part of the line, so each alternative or
   // addition is checked on its own and any of them is enough to warn.
   const line = resolveBrackets(ingredientName)
+    // A brand that reads like an option: "Bon o Bon" is one product
+    .replace(/\bbon\s+o\s+bon\b/gi, 'bonobon')
     .replace(/\só\s/gi, ' o ')
     // "2huevos", "200gr" → amount and word apart
     .replace(/(\d)(\p{L})/gu, '$1 $2')
