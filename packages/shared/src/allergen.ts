@@ -530,15 +530,15 @@ export function ingredientHasAllergen(ingredientName: string, allergen: string):
   // addition is checked on its own and any of them is enough to warn.
   const parts = ingredientName.split(ALTERNATIVES).filter((p) => p.trim() !== '')
   if (parts.length > 1) {
-    // Spanish puts the product first: "Fideos de arroz o comunes" → "Fideos"
-    const base = parts[0]!.split(FREE_FROM_START)[0]!.trim().split(/\s+/)[0]!
+    const base = headNoun(parts[0]!.split(FREE_FROM_START)[0]!)
     return parts.some((p) => partHasAllergen(GENERIC_OPTION.test(p) ? base : p, key))
   }
   return partHasAllergen(ingredientName, key)
 }
 
 /** Splits a line into the products it names: "x o y", "x con y", "x y y", "x, y". */
-const ALTERNATIVES = /,|;|\s+y\s*\/\s*o\s+|\/(?!\s*t\.?\s*a\.?\s*c)|\s(?:o|u|con|y|e|más|mas)\s/i
+const ALTERNATIVES =
+  /,|;|\s+y\s*\/\s*o\s+|(?<!\d)\/(?!\d)(?!\s*t\.?\s*a\.?\s*c)|\s(?:o|u|con|y|e|más|mas)\s/i
 
 /**
  * "Fideos sin TACC o comunes": a second option that only says "the usual kind"
@@ -547,6 +547,19 @@ const ALTERNATIVES = /,|;|\s+y\s*\/\s*o\s+|\/(?!\s*t\.?\s*a\.?\s*c)|\s(?:o|u|con
 const GENERIC_OPTION =
   /^\s*(?:los |las |el |la )?(?:comun(?:es)?|común|normal(?:es)?|otros?|otras?|tradicional(?:es)?|cl[aá]sic[oa]s?|de siempre)\s*$/i
 const FREE_FROM_START = /\s(?:sin|s\/|libres? de|apt[oa]s? (?:para )?)\s*/i
+
+/** Leading amounts and measures ("200 g de", "2 tazas de", "un paquete de"). */
+const MEASURE =
+  /^(?:\d+(?:[.,/]\d+)?|½|¼|¾|un|una|unos|unas|medio|media|g|gr|grs|gramos?|kg|kilos?|ml|cc|l|litros?|tazas?|cdas?|cditas?|cdtas?|cucharadas?|cucharaditas?|pizcas?|puñados?|paquetes?|latas?|frascos?|sobres?|potes?|unidades?|c\/n|de|del)$/i
+
+/**
+ * Spanish puts the product first once the amount is set aside:
+ * "200 g de fideos de arroz" → "fideos".
+ */
+function headNoun(text: string): string {
+  const words = text.trim().split(/\s+/)
+  return words.find((w) => !MEASURE.test(w.replace(/[.,]$/, ''))) ?? text
+}
 
 function partHasAllergen(ingredientName: string, key: Allergen): boolean {
   const ing = norm(ingredientName)

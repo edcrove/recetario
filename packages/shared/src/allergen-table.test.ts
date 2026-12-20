@@ -437,6 +437,13 @@ const MORE_LINES: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
   ['Fideos de arroz o comunes', 'gluten', true],
   ['Leche de almendras o común', 'leche', true],
   ['Fideos de arroz', 'gluten', false],
+  ['200 g de fideos sin TACC o comunes', 'gluten', true],
+  ['2 tazas de harina sin TACC o común', 'gluten', true],
+  ['1 paquete de fideos de arroz o comunes', 'gluten', true],
+  ['1/2 litro de leche de almendras o común', 'leche', true],
+  ['200 g de fideos sin TACC', 'gluten', false],
+  // Nothing but an amount before the label: there is no product to carry over
+  ['200 g sin TACC o comunes', 'gluten', false],
 ]
 
 describe('allergen table: y/o, slashes and "or the usual kind"', () => {
