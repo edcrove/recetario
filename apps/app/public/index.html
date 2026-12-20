@@ -44,5 +44,11 @@
     <noscript> Para usar Recetario necesitás activar JavaScript. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
+    <script>
+      // Offline shell for the installed app (public/sw.js); never on localhost dev servers
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'))
+      }
+    </script>
   </body>
 </html>

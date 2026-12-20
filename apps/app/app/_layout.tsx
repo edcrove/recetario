@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Text, TouchableOpacity } from 'react-native'
+import { Text, TouchableOpacity, View } from 'react-native'
 import {
   Stack,
   useRouter,
@@ -11,6 +11,7 @@ import { QueryProvider } from '../src/providers/QueryProvider'
 import { AuthProvider, useAuth } from '../src/providers/AuthProvider'
 import { useTimezoneSync } from '../src/hooks/useTimezoneSync'
 import { ErrorBoundary } from '../src/components/ErrorBoundary'
+import { OfflineBanner } from '../src/components/OfflineBanner'
 import { ThemeProvider } from '../src/theme/ThemeProvider'
 import { useThemeColors, fonts } from '../src/theme/tokens'
 
@@ -128,7 +129,10 @@ export default function RootLayout() {
         <AuthProvider>
           <QueryProvider>
             <AuthGuard>
-              <AppStack />
+              <View style={{ flex: 1 }}>
+                <OfflineBanner />
+                <AppStack />
+              </View>
             </AuthGuard>
           </QueryProvider>
         </AuthProvider>

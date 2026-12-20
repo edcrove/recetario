@@ -20,7 +20,7 @@ recipes through MCP tools; the app never runs inference. The family uses the ins
 - **Cook mode**: one step at a time, timers, screen kept awake, rating and notes at the end.
 - **Household**: shared recipes and menu with roles; diners (a kid, a grandparent) whose allergies and diets warn everyone.
 - **Nutrition**: daily and per-meal targets.
-- **Your data**: download a JSON copy of everything you own from Perfil.
+- **Your data**: download a JSON copy of everything you own from Perfil; what you opened stays readable offline.
 
 ## Quick start
 

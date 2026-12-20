@@ -27,6 +27,21 @@ query-string`), whose fixes are a major version away (`zod` 4, `decode-uri-compo
 - **Where it lives**: root `package.json`, the four `package.json` files with `vite`.
 - **Status**: revisit on the next Expo SDK upgrade; drop the ignores when `@expo/cli` moves to zod 4.
 
+### D-2026-12-20-4 · Offline: persisted query cache plus an app-shell service worker
+
+- **Decision**: on web the React Query cache is saved to localStorage
+  (`@tanstack/react-query-persist-client`, 7 days, `gcTime` matched) and restored on start, then
+  invalidated so it refetches when online; sign-out clears it. `public/sw.js` serves the app shell
+  network-first (a deploy always wins online) and hashed bundles cache-first; it never touches the
+  API. It is registered only over https; nginx serves `sw.js` with `no-cache`. An offline banner
+  says the data is the last saved copy.
+- **Why**: offline reading is table stakes (4 of 10 competitors fully); kitchens and supermarkets
+  have bad signal.
+- **Where it lives**: `apps/app/src/providers/QueryProvider.tsx`, `apps/app/public/sw.js`,
+  `apps/app/public/index.html`, `apps/app/nginx.conf`, `apps/app/src/components/OfflineBanner.tsx`.
+- **Status**: active. Native builds keep the in-memory cache only (no AsyncStorage persister yet);
+  edits made offline are not queued across a reload.
+
 ### D-2026-12-20-3 · Import from a link without inference
 
 - **Decision**: `POST /v1/recipes/import-url` fetches a public https page through the same SSRF

@@ -676,3 +676,29 @@ test.describe('Import from a link', () => {
     await expect(page.getByTestId('import-error')).toContainText('pública https://')
   })
 })
+
+test.describe('Offline', () => {
+  test('a recipe opened before still shows without connection, with a notice', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/')
+    const card = page.locator('[data-testid^="recipe-card-"]').first()
+    await expect(card).toBeVisible()
+    const title = (await card.locator('[data-testid^="recipe-title-"]').textContent()) ?? ''
+    await card.click()
+    await expect(page.getByTestId('recipe-detail-cook')).toBeVisible()
+    await page.goBack()
+    await context.setOffline(true)
+    try {
+      await expect(page.getByTestId('offline-banner')).toBeVisible()
+      await page.locator('[data-testid^="recipe-card-"]').first().click()
+      // The home list stays mounted (hidden) under the detail: check the visible title
+      await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible()
+      await expect(page.getByTestId('recipe-detail-cook')).toBeVisible()
+    } finally {
+      await context.setOffline(false)
+    }
+    await expect(page.getByTestId('offline-banner')).toHaveCount(0)
+  })
+})

@@ -32,6 +32,9 @@ elegí **Agregar a inicio**.
 **Guardar una receta de internet:** en Android, desde el navegador tocá **Compartir → Recetario**.
 En iPhone, copiá el link y pegalo en **Nueva receta → Importala con el link**.
 
+**Sin señal:** las recetas, el menú y la lista que ya abriste se siguen viendo; arriba aparece
+"Sin conexión".
+
 **Actualizaciones:** no hay que hacer nada. Cuando haya una versión nueva, se carga sola la
 próxima vez que abras Recetario.
 
