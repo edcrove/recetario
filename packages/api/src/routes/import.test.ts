@@ -1,14 +1,22 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
 
-const { mockFetchPage, mockUpsert } = vi.hoisted(() => ({
+const { mockFetchPage, mockCreate, mockFindId, mockFindById } = vi.hoisted(() => ({
   mockFetchPage: vi.fn(),
-  mockUpsert: vi.fn(),
+  mockCreate: vi.fn(),
+  mockFindId: vi.fn(),
+  mockFindById: vi.fn(),
 }))
 vi.mock('../import/safe-fetch.js', async (orig) => ({
   ...(await orig<typeof import('../import/safe-fetch.js')>()),
   fetchPageHtml: mockFetchPage,
 }))
-vi.mock('../db/repository.js', () => ({ recipeRepository: { upsert: mockUpsert } }))
+vi.mock('../db/repository.js', () => ({
+  recipeRepository: {
+    create: mockCreate,
+    findIdBySourceUrl: mockFindId,
+    findById: mockFindById,
+  },
+}))
 vi.mock('../db/index.js', () => ({
   getDb: vi.fn(() => {
     throw new Error('DB not available in tests')
@@ -25,7 +33,11 @@ beforeAll(() => {
 afterAll(() => {
   delete process.env['DEV_API_KEY']
 })
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  mockFindId.mockResolvedValue(null)
+  mockCreate.mockResolvedValue({ id: 'r1' })
+})
 
 const post = (body: unknown) =>
   app.request('/v1/recipes/import-url', {
@@ -48,22 +60,32 @@ describe('POST /v1/recipes/import-url', () => {
         recipeYield: '4',
       }),
     )
-    mockUpsert.mockResolvedValue({ recipe: { id: 'r1' }, created: true })
     const res = await post({ url: 'https://cookpad.com/guiso' })
     expect(res.status).toBe(201)
-    const data = mockUpsert.mock.calls[0]![1]
+    const data = mockCreate.mock.calls[0]![1]
     expect(data.title).toBe('Guiso de lentejas')
     expect(data.ingredients[0]).toMatchObject({ name: 'lentejas', quantity: 500, unit: 'g' })
     expect(data.images).toEqual(['https://x.test/guiso.jpg'])
     expect(data.source).toMatchObject({ type: 'url', url: 'https://cookpad.com/guiso' })
   })
 
-  it('the same link again updates it (200)', async () => {
+  it('a link already saved returns that recipe untouched, without fetching (200)', async () => {
+    mockFindId.mockResolvedValue('r1')
+    mockFindById.mockResolvedValue({ id: 'r1', title: 'Guiso de la abuela' })
+    const res = await post({ url: 'https://cookpad.com/guiso' })
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as { title: string }).title).toBe('Guiso de la abuela')
+    expect(mockFetchPage).not.toHaveBeenCalled()
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it('a saved link whose recipe is gone imports it again (201)', async () => {
+    mockFindId.mockResolvedValue('r-gone')
+    mockFindById.mockResolvedValue(null)
     mockFetchPage.mockResolvedValue(
       ld({ name: 'Guiso', recipeIngredient: ['lentejas'], recipeInstructions: ['Cocinar.'] }),
     )
-    mockUpsert.mockResolvedValue({ recipe: { id: 'r1' }, created: false })
-    expect((await post({ url: 'https://cookpad.com/guiso' })).status).toBe(200)
+    expect((await post({ url: 'https://cookpad.com/guiso' })).status).toBe(201)
   })
 
   it('a page without a recipe in a standard format says so (422)', async () => {
@@ -71,7 +93,7 @@ describe('POST /v1/recipes/import-url', () => {
     const res = await post({ url: 'https://blog.test/receta' })
     expect(res.status).toBe(422)
     expect(((await res.json()) as { code: string }).code).toBe('no_structured_recipe')
-    expect(mockUpsert).not.toHaveBeenCalled()
+    expect(mockCreate).not.toHaveBeenCalled()
   })
 
   it('refuses links that are not public https (400) and needs auth (401)', async () => {

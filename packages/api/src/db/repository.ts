@@ -677,6 +677,18 @@ export class RecipeRepository {
     })
   }
 
+  /** The caller's recipe saved from this link, if any (import never overwrites it). */
+  async findIdBySourceUrl(ownerId: string, url: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ recipeId: schema.recipeSources.recipeId })
+      .from(schema.recipeSources)
+      .where(
+        and(eq(schema.recipeSources.ownerId, ownerId), eq(schema.recipeSources.sourceUrl, url)),
+      )
+      .limit(1)
+    return row?.recipeId ?? null
+  }
+
   async upsert(ownerId: string, data: CreateRecipe): Promise<{ recipe: Recipe; created: boolean }> {
     return inTransaction(() => this.upsertInTx(ownerId, data))
   }

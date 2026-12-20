@@ -36,7 +36,7 @@ const route = defineRoute({
     201: { content: { 'application/json': { schema: RecipeSchema } }, description: 'Imported' },
     200: {
       content: { 'application/json': { schema: RecipeSchema } },
-      description: 'Already imported from that link: updated',
+      description: 'Already saved from that link: returned unchanged',
     },
     400: {
       content: { 'application/json': { schema: errorSchema } },
@@ -57,6 +57,12 @@ importRoute.openapi(route, async (c) => {
   const { url } = c.req.valid('json')
   if (!isSafeImportUrl(url))
     return c.json({ error: 'Only public https links can be imported' }, 400)
+  // A link already saved opens that recipe as it is: importing again must never
+  // overwrite the edits the family made to it (a shared /importar link runs on open)
+  const ownerId = c.get('ownerId')
+  const savedId = await recipeRepository.findIdBySourceUrl(ownerId, url)
+  const saved = savedId ? await recipeRepository.findById(savedId, { ownedBy: ownerId }) : null
+  if (saved) return c.json(saved, 200)
   let html: string
   try {
     html = await fetchPageHtml(url)
@@ -76,6 +82,6 @@ importRoute.openapi(route, async (c) => {
       422,
     )
   // Imported recipes carry no diet tags, so there is nothing for them to contradict
-  const { recipe, created } = await recipeRepository.upsert(c.get('ownerId'), body.data)
-  return created ? c.json(recipe, 201) : c.json(recipe, 200)
+  const recipe = await recipeRepository.create(ownerId, body.data)
+  return c.json(recipe, 201)
 })
