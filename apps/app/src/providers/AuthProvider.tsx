@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { authStorage as storage } from '../utils/authStorage'
 import { api, setOnUnauthorized } from '../api/client'
-import { queryClient } from './QueryProvider'
+import { clearAllCache } from './QueryProvider'
 import { jwtSubject } from '../utils/jwtSubject'
 
 const TOKEN_KEY = 'auth_token'
@@ -55,13 +55,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // see the previous user's recipes, profile (allergens) and households.
   const signIn = useCallback(async (newToken: string) => {
     await storage.set(TOKEN_KEY, newToken)
-    queryClient.clear()
+    clearAllCache()
     setToken(newToken)
   }, [])
 
   const signOut = useCallback(async () => {
     await storage.del(TOKEN_KEY)
-    queryClient.clear()
+    clearAllCache()
     setToken(null)
   }, [])
 
@@ -73,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setToken((current) => {
         if (current) {
           void storage.del(TOKEN_KEY)
-          queryClient.clear()
+          clearAllCache()
         }
         return null
       })

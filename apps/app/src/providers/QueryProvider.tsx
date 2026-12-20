@@ -19,6 +19,22 @@ export const queryClient = new QueryClient({
 })
 
 /** The browser's storage when there is one (the installed web app); native keeps memory only. */
+export const OFFLINE_CACHE_KEY = 'recetario-offline-cache'
+
+/**
+ * Forgets every account's data on this device: memory and the saved offline copy.
+ * The saved copy is removed right away, because the persister only writes about a
+ * second later and the app may be closed before that (sign-out on a shared phone).
+ */
+export function clearAllCache(): void {
+  queryClient.clear()
+  try {
+    offlineStorage()?.removeItem(OFFLINE_CACHE_KEY)
+  } catch {
+    // Storage that refuses writes has nothing saved either
+  }
+}
+
 export function offlineStorage(): Storage | undefined {
   try {
     return typeof window !== 'undefined' && window.localStorage ? window.localStorage : undefined
@@ -30,7 +46,7 @@ export function offlineStorage(): Storage | undefined {
 
 const storage = offlineStorage()
 const persister = storage
-  ? createSyncStoragePersister({ storage, key: 'recetario-offline-cache' })
+  ? createSyncStoragePersister({ storage, key: OFFLINE_CACHE_KEY })
   : undefined
 
 /**
