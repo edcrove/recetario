@@ -56,6 +56,22 @@ const MEAT_TERMS = [
   'caldo de carne',
   'caldo de pollo',
   'gelatina',
+  'cuadril',
+  'colita de cuadril',
+  'bacon',
+  'suprema',
+  'achura',
+  'chinchulin',
+  'riñon',
+  'prosciutto',
+  'pepperoni',
+  'jamon crudo',
+  'lengua',
+  'carre',
+  'milanesa',
+  'albondiga',
+  'pancetta',
+  'guanciale',
 ].map(norm)
 
 const MEAT_EXCEPT = [
@@ -65,17 +81,52 @@ const MEAT_EXCEPT = [
   'hamburguesa de garbanzo',
   'hamburguesa vegetal',
   'chorizo vegano',
+  'chorizo de soja',
+  'hamburguesa de soja',
+  'hamburguesa de quinoa',
+  'hamburguesa vegana',
+  'salchicha de soja',
+  'salchicha vegana',
+  'salchicha vegetal',
+  'milanesa de soja',
+  'milanesa de berenjena',
+  'milanesa de zapallo',
+  'milanesa vegana',
+  'albondiga de lenteja',
+  'albondiga vegana',
+  'bacon vegano',
   'gelatina vegetal',
   'gelatina de agar',
 ].map(norm)
 
+// "asado" is also a cooking method ("zapallo asado"), which normalization strips,
+// so the cut is matched on the accent-free raw name.
+const RAW_MEAT = ['tira de asado', 'asado de tira', 'asado banderita', 'asado del medio']
+
 function hasMeat(ingredientName: string): boolean {
+  const raw = ` ${ingredientName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9ñ]+/g, ' ')} `
+  if (RAW_MEAT.some((t) => raw.includes(` ${t} `))) return true
   let padded = ` ${norm(ingredientName)} `
   for (const phrase of MEAT_EXCEPT) padded = padded.split(` ${phrase} `).join('  ')
   return MEAT_TERMS.some((t) => padded.includes(` ${t} `))
 }
 
-const hasHoney = (name: string) => ` ${norm(name)} `.includes(' miel ')
+const NOT_HONEY = [
+  'miel de maple',
+  'miel de caña',
+  'miel de agave',
+  'miel de arroz',
+  'miel vegana',
+].map(norm)
+const hasHoney = (name: string) => {
+  let padded = ` ${norm(name)} `
+  for (const phrase of NOT_HONEY) padded = padded.split(` ${phrase} `).join('  ')
+  return padded.includes(' miel ')
+}
 
 // Lactose-free dairy still contains milk (the allergy), but fits a sin-lactosa diet.
 const LACTOSE_FREE = ['sin lactosa', 'deslactosada', 'deslactosado', 'cero lactosa'].map(norm)

@@ -83,3 +83,55 @@ describe('dietaryStatus', () => {
     )
   })
 })
+
+// Audit loop 2026-12-20: everyday cuts that slipped past "vegetariano", and
+// plant-based products that tripped "vegano".
+describe('dietary: everyday cuts and plant-based products', () => {
+  it.each([
+    'tira de asado',
+    'colita de cuadril',
+    'bacon',
+    'suprema de pollo',
+    'achuras',
+    'chinchulines',
+    'prosciutto',
+    'pepperoni',
+    'milanesas',
+    'albóndigas',
+    'guanciale',
+  ])('"%s" breaks vegetariano', (name) => {
+    expect(dietaryConflicts([{ name }], ['vegetariano'])).toHaveLength(1)
+  })
+  it.each([
+    'hamburguesas de soja',
+    'hamburguesa de quinoa',
+    'salchichas veganas',
+    'milanesa de berenjena',
+    'yogur de coco',
+    'leche de almendras',
+    'manteca de coco',
+    'huevo de lino',
+    'miel de maple',
+    'miel de agave',
+  ])('"%s" fits vegano', (name) => {
+    expect(dietaryConflicts([{ name }], ['vegano'])).toEqual([])
+  })
+  it('real honey still breaks vegano', () => {
+    expect(dietaryConflicts([{ name: 'miel de abeja' }], ['vegano'])).toHaveLength(1)
+  })
+  it.each(['fideos de arroz', 'harina de quinoa', 'premezcla libre de gluten', 'fideos S/TACC'])(
+    '"%s" fits sin-gluten',
+    (name) => {
+      expect(dietaryConflicts([{ name }], ['sin-gluten'])).toEqual([])
+    },
+  )
+})
+
+describe('dietary: asado the cut vs asado the method', () => {
+  it('a rib cut breaks vegetariano', () => {
+    expect(dietaryConflicts([{ name: 'tira de asado' }], ['vegetariano'])).toHaveLength(1)
+  })
+  it('roasted squash does not', () => {
+    expect(dietaryConflicts([{ name: 'zapallo asado' }], ['vegetariano'])).toEqual([])
+  })
+})
