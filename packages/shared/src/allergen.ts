@@ -213,6 +213,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'provoleta',
       'gouda',
       'casancrem',
+      'muzarela',
+      'mozzarela',
       'salsa blanca',
       'cremoso',
       'danbo',
@@ -270,6 +272,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'milanesa',
       'lengua de gato',
       'salsa tartara',
+      'bizcochuelo',
+      'budin',
       'mayo',
     ],
     except: ['mayonesa vegana', 'huevo de lino'],
@@ -436,6 +440,8 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
   // "tostada" is also a cooking word that normalization strips
   gluten: ['vainillas', 'tostada', 'tostadas', 'pan tostado'],
   frutos_secos: ['frutos secos', 'fruto seco'],
+  // Ladyfingers ("vainillas") are made with egg; "vainilla" alone is the spice
+  huevo: ['vainillas'],
 }
 
 /**
@@ -564,6 +570,8 @@ const hasPhrase = (padded: string, phrase: string) =>
  * An allergen outside the enum (legacy free text) matches as its own term.
  */
 export function ingredientHasAllergen(ingredientName: string, allergen: string): boolean {
+  // Old rows may hold anything: never throw on the recipe screen
+  if (typeof ingredientName !== 'string' || typeof allergen !== 'string') return false
   const ing = norm(ingredientName)
   // A name made only of cooking words ("Tostadas") normalizes to nothing but
   // can still be a product: only a truly empty name says no
@@ -615,7 +623,11 @@ export function ingredientHasAllergen(ingredientName: string, allergen: string):
  *   never clears the product before it.
  */
 function resolveBrackets(name: string): string {
-  return name.replace(/[([{]([^)\]}]*)[)\]}]?/g, (_m, inner: string) => {
+  // "(sin TACC (certificadas))": nested brackets read as one
+  let flat = name
+  for (let i = 0; i < 3 && /[([{][^)\]}]*[([{]/.test(flat); i++)
+    flat = flat.replace(/([([{][^)\]}([{]*)[([{]([^)\]}([{]*)[)\]}]/g, '$1 $2')
+  return flat.replace(/[([{]([^)\]}]*)[)\]}]?/g, (_m, inner: string) => {
     const text = inner.trim()
     if (PURE_LABEL.test(text)) return ` ${text} `
     if (/^(?:o|u|ó)\s/i.test(text)) return ` ${text} `

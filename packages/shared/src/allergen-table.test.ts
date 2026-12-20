@@ -207,6 +207,12 @@ describe('allergen table (every curated term, every false friend)', () => {
     })
   }
 
+  it('never throws on what old rows may hold', () => {
+    expect(ingredientHasAllergen(null as never, 'leche')).toBe(false)
+    expect(ingredientHasAllergen(42 as never, 'leche')).toBe(false)
+    expect(ingredientHasAllergen('leche', undefined as never)).toBe(false)
+  })
+
   it('one empty side is enough to say no', () => {
     expect(ingredientHasAllergen('', 'leche')).toBe(false)
     expect(ingredientHasAllergen('leche entera', '')).toBe(false)
@@ -524,6 +530,13 @@ const ROUND5: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
   ['Kanikama', 'crustaceos', true],
   ['Helado de vainilla', 'leche', true],
   ['Chocolate sin leche o semiamargo', 'leche', true],
+  ['Bizcochuelo', 'huevo', true],
+  ['Vainillas (sin TACC)', 'huevo', true],
+  ['Budín de limón', 'huevo', true],
+  ['Muzarela', 'leche', true],
+  ['Esencia de vainilla', 'huevo', false],
+  ['Galletitas (sin TACC (certificadas))', 'gluten', false],
+  ['Pan rallado ((sin TACC))', 'gluten', false],
   // Labels in brackets still clear their own product
   ['Fideos (sin TACC)', 'gluten', false],
   ['Fideos (sin TACC certificados)', 'gluten', false],
