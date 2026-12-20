@@ -386,3 +386,31 @@ describe('allergen table: everyday Rioplatense sources', () => {
     expect(ingredientHasAllergen(ingredient, allergen)).toBe(false)
   })
 })
+
+// Re-audit 2026-12-20: a free-from label covers only its own part of the line
+const MIXED_LINES: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
+  ['Harina 0000 o premezcla sin TACC', 'gluten', true],
+  ['Manteca o margarina sin leche', 'leche', true],
+  ['Puré sin leche con manteca', 'leche', true],
+  ['Granola sin frutos rojos con nueces', 'frutos_secos', true],
+  ['Granola sin frutos secos', 'frutos_secos', false],
+  ['galletitas libres de frutos secos', 'frutos_secos', false],
+  ['Fideos sin TACC y salsa de tomate', 'gluten', false],
+  ['Pan sin TACC con semillas', 'gluten', false],
+  ['Sal y pimienta', 'gluten', false],
+  ['Leche de coco o de almendras', 'leche', false],
+  ['Leche de coco o de almendras', 'frutos_secos', true],
+  ['Milanesas de carne', 'gluten', true],
+  ['Milanesas de carne', 'huevo', true],
+  ['Tarta de jamón y queso', 'gluten', true],
+  ['Pastelitos de membrillo', 'gluten', true],
+  ['Pollo rebozado', 'gluten', true],
+  ['Granola', 'gluten', true],
+  ['Lengua de gato', 'huevo', true],
+]
+
+describe('allergen table: lines with alternatives or additions', () => {
+  it.each(MIXED_LINES)('"%s" / %s → %s', (ingredient, allergen, expected) => {
+    expect(ingredientHasAllergen(ingredient, allergen)).toBe(expected)
+  })
+})

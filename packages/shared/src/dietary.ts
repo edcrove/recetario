@@ -95,6 +95,7 @@ const MEAT_EXCEPT = [
   'albondiga de lenteja',
   'albondiga vegana',
   'bacon vegano',
+  'lengua de gato',
   'gelatina vegetal',
   'gelatina de agar',
 ].map(norm)

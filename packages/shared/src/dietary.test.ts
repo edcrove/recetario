@@ -106,7 +106,7 @@ describe('dietary: everyday cuts and plant-based products', () => {
     'hamburguesas de soja',
     'hamburguesa de quinoa',
     'salchichas veganas',
-    'milanesa de berenjena',
+    // (a milanesa is breaded with egg, so even an eggplant one isn't vegan by name)
     'yogur de coco',
     'leche de almendras',
     'manteca de coco',
@@ -133,5 +133,11 @@ describe('dietary: asado the cut vs asado the method', () => {
   })
   it('roasted squash does not', () => {
     expect(dietaryConflicts([{ name: 'zapallo asado' }], ['vegetariano'])).toEqual([])
+  })
+})
+
+describe('dietary: lengua de gato is a cookie', () => {
+  it('fits vegetariano', () => {
+    expect(dietaryConflicts([{ name: 'lengua de gato' }], ['vegetariano'])).toEqual([])
   })
 })

@@ -1,6 +1,6 @@
 import { createRouter } from './router.js'
 import { createRoute as defineRoute, z } from '@hono/zod-openapi'
-import { CookSessionSchema, CookStatsSchema, cookingStreak } from '@recetario/shared'
+import { CookSessionSchema, CookStatsSchema, cookingStreak, MAX_SERVINGS } from '@recetario/shared'
 import { authMiddleware } from '../middleware/auth.js'
 import { cookSessionsRepository } from '../db/cook-sessions-repository.js'
 
@@ -25,7 +25,7 @@ const createRoute = defineRoute({
             recipeId: z.uuid(),
             rating: z.number().int().min(1).max(5).nullable().optional(),
             notes: z.string().max(1000).optional(),
-            servings: z.number().int().positive().max(100).optional(),
+            servings: z.number().int().positive().max(MAX_SERVINGS).optional(),
             source: z.enum(['app', 'mcp']).optional(),
           }),
         },

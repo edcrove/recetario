@@ -104,6 +104,12 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'empanada',
       'pionono',
       'pan de molde',
+      'milanesa',
+      'tarta',
+      'pastelito',
+      'rebozado',
+      'granola',
+      'lengua de gato',
     ],
     except: [
       'harina de maiz',
@@ -228,6 +234,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'panqueque',
       'salsa holandesa',
       'tiramisu',
+      'milanesa',
+      'lengua de gato',
     ],
     except: ['mayonesa vegana', 'huevo de lino'],
   },
@@ -392,13 +400,23 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
 const FREE_FROM_EXTRA: Partial<Record<Allergen, string[]>> = {
   gluten: ['sin tacc', 'libre de gluten', 'apto celiaco', 'apto para celiaco'],
   leche: ['sin lacteo'],
-  frutos_secos: ['sin frutos secos', 'sin fruto seco'],
 }
 
 /** Free-from labels written with punctuation ("S/TACC", "sin T.A.C.C."), matched on the raw name. */
 const RAW_FREE_FROM: Partial<Record<Allergen, string[]>> = {
   gluten: ['s tacc', 'sin t a c c', 's t a c c'],
+  // Normalization strips "seco" (a cooking word), so "sin frutos secos" would
+  // also match "sin frutos rojos": these labels are read on the raw name
+  frutos_secos: [
+    'sin frutos secos',
+    'sin fruto seco',
+    'libre de frutos secos',
+    'libres de frutos secos',
+  ],
 }
+
+/** Allergens whose name normalization mangles, so "sin <name>" is only matched raw. */
+const RAW_NAME_ONLY = new Set<Allergen>(['frutos_secos'])
 
 interface NormalizedTerms {
   terms: string[]
@@ -413,7 +431,7 @@ const NORMALIZED: Record<Allergen, NormalizedTerms> = Object.fromEntries(
   ALLERGENS.map((a) => {
     const terms = ALLERGEN_TERMS[a].terms.map(norm)
     const productFree = [
-      `sin ${norm(a.replace('_', ' '))}`,
+      ...(RAW_NAME_ONLY.has(a) ? [] : [`sin ${norm(a.replace('_', ' '))}`]),
       ...(FREE_FROM_EXTRA[a] ?? []).map(norm),
     ]
     return [
@@ -497,7 +515,19 @@ export function ingredientHasAllergen(ingredientName: string, allergen: string):
   if (!ing || !allergen) return false
   const key = toAllergenKey(allergen)
   if (!key) return hasPhrase(` ${ing} `, norm(allergen))
+  // "Harina o premezcla sin TACC", "Puré sin leche con manteca": a free-from
+  // label only covers its own part of the line, so each alternative or
+  // addition is checked on its own and any of them is enough to warn.
+  const parts = ingredientName.split(ALTERNATIVES).filter((p) => p.trim() !== '')
+  if (parts.length > 1) return parts.some((p) => partHasAllergen(p, key))
+  return partHasAllergen(ingredientName, key)
+}
 
+/** Splits a line into the products it names: "x o y", "x con y", "x y y", "x, y". */
+const ALTERNATIVES = /,|;|\s(?:o|u|con|y|e|más|mas)\s/i
+
+function partHasAllergen(ingredientName: string, key: Allergen): boolean {
+  const ing = norm(ingredientName)
   const { terms, except, productFree, partialFree } = NORMALIZED[key]
   let padded = ` ${ing} `
   const raw = ` ${plainLower(ingredientName).replace(/[^a-z0-9ñ]+/g, ' ')} `
