@@ -176,3 +176,25 @@ export const useColorScheme = () => 'light' as const
 
 // Native-only chrome: nothing to render in jsdom
 export const StatusBar = () => null
+
+export const Image = ({
+  source,
+  testID,
+  style: _style,
+  resizeMode: _resizeMode,
+  onError,
+  accessibilityLabel,
+}: {
+  source?: { uri?: string }
+  testID?: string
+  style?: unknown
+  resizeMode?: string
+  onError?: () => void
+  accessibilityLabel?: string
+}) =>
+  React.createElement('img', {
+    'data-testid': testID,
+    src: source?.uri,
+    alt: accessibilityLabel,
+    onError,
+  })

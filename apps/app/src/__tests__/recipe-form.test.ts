@@ -733,3 +733,46 @@ describe('dietTagErrors', () => {
     expect(dietTagErrors('API 400: {"error":"x"}')).toBeUndefined()
   })
 })
+
+describe('photo link', () => {
+  const base = buildPayload(
+    'Torta',
+    '4',
+    'Postre',
+    '',
+    '',
+    [{ name: 'Harina', quantity: '1', unit: '', presentation: '' }],
+    [{ text: 'Hornear' }],
+  )
+  it('a link that is not https is explained in Spanish', () => {
+    const { valid, errors } = validatePayload({ ...base, images: ['ftp://x/y.jpg'] })
+    expect(valid).toBe(false)
+    expect(errors.image).toBe('El link de la foto tiene que empezar con https://')
+  })
+  it('the list is only sent when the form passes it', () => {
+    expect('images' in base).toBe(false)
+  })
+})
+
+describe('photo link in the payload and form state', () => {
+  it('passes the photo list through when given', () => {
+    const p = buildPayload(
+      'Torta',
+      '4',
+      'Postre',
+      '',
+      '',
+      [{ name: 'Harina', quantity: '1', unit: '', presentation: '' }],
+      [{ text: 'Hornear' }],
+      undefined,
+      undefined,
+      undefined,
+      ['https://x.test/t.jpg'],
+    )
+    expect(p.images).toEqual(['https://x.test/t.jpg'])
+  })
+  it('a recipe from an older API without images starts with none', () => {
+    const r = { title: 'T', servings: 2, category: 'Cena', tags: [], ingredients: [], steps: [] }
+    expect(recipeToFormState(r as never).images).toEqual([])
+  })
+})

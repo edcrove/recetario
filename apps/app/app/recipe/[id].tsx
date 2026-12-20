@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../src/api/client'
 import { ErrorState } from '../../src/components/ErrorState'
+import { RecipeCover } from '../../src/components/RecipeCover'
 import { loadErrorInfo } from '../../src/utils/loadError'
 import { displayIngredient } from '../../src/utils/displayIngredient'
 import type { DisplayMode } from '../../src/utils/displayIngredient'
@@ -142,6 +143,7 @@ export default function RecipeDetailScreen() {
             <Text style={s.savedBannerText}>✓ Receta guardada</Text>
           </View>
         )}
+        <RecipeCover recipe={recipe} variant="hero" />
         <View style={s.header}>
           <Text style={s.title}>{recipe.title}</Text>
           {!isForeignRecipe(recipe.ownerId, userId) && (

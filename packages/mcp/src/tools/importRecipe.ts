@@ -116,7 +116,7 @@ async function safeFetch(url: string, signal: AbortSignal): Promise<Response> {
 export function registerImportTools(server: McpServer) {
   server.tool(
     'fetchRecipePage',
-    "Fetch a recipe web page and extract its data. Returns { structured, cleanedText, sourceUrl }: 'structured' is the recipe parsed deterministically from the page's schema.org/JSON-LD markup (title, ingredients, steps, times, servings, nutrition) when present — prefer it. When the page has no markup, 'structured' is null and you read 'cleanedText' (the page's visible text) to extract the recipe yourself. Then call createRecipe with sourceUrl set to preserve provenance. Only fetches public https URLs.",
+    "Fetch a recipe web page and extract its data. Returns { structured, cleanedText, sourceUrl }: 'structured' is the recipe parsed deterministically from the page's schema.org/JSON-LD markup (title, ingredients, steps, times, servings, nutrition) when present — prefer it. When the page has no markup, 'structured' is null and you read 'cleanedText' (the page's visible text) to extract the recipe yourself. Then call createRecipe with sourceUrl set to preserve provenance, and images: [structured.imageUrl] when there is one so the dish shows its photo. Only fetches public https URLs.",
     { url: z.string().url().describe('Public https URL of the recipe page') },
     async ({ url }) => {
       if (!isSafeImportUrl(url)) {

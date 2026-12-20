@@ -83,6 +83,30 @@ describe('NewRecipeScreen', () => {
     expect(screen.getByDisplayValue('4')).toBeInTheDocument()
   })
 
+  it('sends the photo link, and refuses one that is not https', async () => {
+    mockCreate.mockResolvedValue({ id: 'new-id', title: 'Torta' })
+    wrap(<NewRecipeScreen />)
+    fireEvent.change(screen.getByPlaceholderText('Nombre de la receta'), {
+      target: { value: 'Torta' },
+    })
+    fireEvent.change(screen.getByPlaceholderText('Ingrediente'), { target: { value: 'Harina' } })
+    fireEvent.change(screen.getByPlaceholderText('Paso 1'), { target: { value: 'Mezclar' } })
+    fireEvent.change(screen.getByTestId('recipe-form-image'), {
+      target: { value: 'ftp://x/y.jpg' },
+    })
+    fireEvent.click(screen.getByText('Guardar Receta'))
+    expect(
+      await screen.findByText('El link de la foto tiene que empezar con https://'),
+    ).toBeInTheDocument()
+    expect(mockCreate).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByTestId('recipe-form-image'), {
+      target: { value: ' https://x.test/torta.jpg ' },
+    })
+    fireEvent.click(screen.getByText('Guardar Receta'))
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1))
+    expect(mockCreate.mock.calls[0]?.[0].images).toEqual(['https://x.test/torta.jpg'])
+  })
+
   it('calls api.recipes.create with trimmed payload on valid submit', async () => {
     mockCreate.mockResolvedValue({ id: 'new-id', title: 'Torta' })
     wrap(<NewRecipeScreen />)

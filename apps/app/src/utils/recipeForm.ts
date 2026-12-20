@@ -59,6 +59,7 @@ export interface FieldErrors {
   ingredients?: string
   steps?: string
   general?: string
+  image?: string
 }
 
 export function buildPayload(
@@ -72,6 +73,7 @@ export function buildPayload(
   dietaryTags?: string[],
   foodTypeIds?: string[],
   times?: RecipeTimes,
+  images?: string[],
 ) {
   // When the form supplies times, emit ALL time/difficulty fields as explicit
   // `number | null` so an edit can CLEAR a previously-set value (null) and
@@ -105,6 +107,7 @@ export function buildPayload(
     // only an absent list means "leave unchanged".
     dietaryTags,
     foodTypeIds,
+    ...(images ? { images } : {}),
     ...timeFields,
     ingredients: ingredients
       .filter((i) => i.name.trim())
@@ -154,6 +157,8 @@ function issueMessage(issue: Issue): { field: keyof FieldErrors; message: string
     case 'cookTimeMin':
     case 'totalTimeMin':
       return { field: 'general', message: 'Los tiempos van en minutos enteros.' }
+    case 'images':
+      return { field: 'image', message: 'El link de la foto tiene que empezar con https://' }
     default:
       return { field: 'general', message: 'Revisá los datos de la receta.' }
   }
@@ -239,6 +244,14 @@ export interface RecipeFormState {
   foodTypeIds: string[]
   dietaryTags: string[]
   visibility: 'private' | 'public'
+  /** The recipe's photos (links); the form edits the first one. */
+  images: string[]
+}
+
+/** The photo list with its first link replaced (or removed when blank), the rest kept. */
+export function withFirstImage(images: readonly string[], firstUrl: string): string[] {
+  const url = firstUrl.trim()
+  return url ? [url, ...images.slice(1)] : images.slice(1)
 }
 
 export function recipeToFormState(recipe: Recipe): RecipeFormState {
@@ -265,6 +278,7 @@ export function recipeToFormState(recipe: Recipe): RecipeFormState {
     foodTypeIds: recipe.foodTypeIds ?? [],
     dietaryTags: recipe.dietaryTags ?? [],
     visibility: recipe.visibility ?? 'private',
+    images: recipe.images ?? [],
   }
 }
 
