@@ -110,6 +110,9 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'rebozado',
       'granola',
       'lengua de gato',
+      'hojaldre',
+      'tapa para pascualina',
+      'tapa de pascualina',
     ],
     except: [
       'harina de maiz',
@@ -398,7 +401,14 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
  * counts as containing it. "sin <allergen>" is always one of them.
  */
 const FREE_FROM_EXTRA: Partial<Record<Allergen, string[]>> = {
-  gluten: ['sin tacc', 'libre de gluten', 'apto celiaco', 'apto para celiaco'],
+  gluten: [
+    'sin tacc',
+    'libre de gluten',
+    'apto celiaco',
+    'apto para celiaco',
+    'apta para celiaco',
+    'apta celiaco',
+  ],
   leche: ['sin lacteo'],
 }
 
@@ -519,12 +529,24 @@ export function ingredientHasAllergen(ingredientName: string, allergen: string):
   // label only covers its own part of the line, so each alternative or
   // addition is checked on its own and any of them is enough to warn.
   const parts = ingredientName.split(ALTERNATIVES).filter((p) => p.trim() !== '')
-  if (parts.length > 1) return parts.some((p) => partHasAllergen(p, key))
+  if (parts.length > 1) {
+    // Spanish puts the product first: "Fideos de arroz o comunes" → "Fideos"
+    const base = parts[0]!.split(FREE_FROM_START)[0]!.trim().split(/\s+/)[0]!
+    return parts.some((p) => partHasAllergen(GENERIC_OPTION.test(p) ? base : p, key))
+  }
   return partHasAllergen(ingredientName, key)
 }
 
 /** Splits a line into the products it names: "x o y", "x con y", "x y y", "x, y". */
-const ALTERNATIVES = /,|;|\s(?:o|u|con|y|e|más|mas)\s/i
+const ALTERNATIVES = /,|;|\s+y\s*\/\s*o\s+|\/(?!\s*t\.?\s*a\.?\s*c)|\s(?:o|u|con|y|e|más|mas)\s/i
+
+/**
+ * "Fideos sin TACC o comunes": a second option that only says "the usual kind"
+ * means the first product's head noun, without its variety or free-from label.
+ */
+const GENERIC_OPTION =
+  /^\s*(?:los |las |el |la )?(?:comun(?:es)?|común|normal(?:es)?|otros?|otras?|tradicional(?:es)?|cl[aá]sic[oa]s?|de siempre)\s*$/i
+const FREE_FROM_START = /\s(?:sin|s\/|libres? de|apt[oa]s? (?:para )?)\s*/i
 
 function partHasAllergen(ingredientName: string, key: Allergen): boolean {
   const ing = norm(ingredientName)

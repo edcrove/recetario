@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter, useLocalSearchParams } from 'expo-router'
+import { safeBack } from '../../src/utils/safeBack'
 import { api } from '../../src/api/client'
 import { ErrorState } from '../../src/components/ErrorState'
 import { invalidateMenuWeek } from '../../src/utils/menuCache'
@@ -92,7 +93,7 @@ export default function PickRecipeScreen() {
       }),
     onSuccess: () => {
       invalidateMenuWeek(queryClient, weekStart)
-      router.back()
+      safeBack(router, '/menu')
     },
     onError: () => notify('Error', 'No se pudo agregar la receta al menú.'),
   })

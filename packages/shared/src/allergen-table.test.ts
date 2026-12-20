@@ -414,3 +414,33 @@ describe('allergen table: lines with alternatives or additions', () => {
     expect(ingredientHasAllergen(ingredient, allergen)).toBe(expected)
   })
 })
+
+// Final verification 2026-12-20: more separators, and "or the usual kind"
+const MORE_LINES: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
+  ['Rebozador sin TACC y/o pan rallado', 'gluten', true],
+  ['Harina 0000 / premezcla sin TACC', 'gluten', true],
+  ['Fideos y/o arroz sin TACC', 'gluten', true],
+  ['Fideos sin TACC o comunes', 'gluten', true],
+  ['Harina sin TACC o común', 'gluten', true],
+  ['Pan sin TACC o común', 'gluten', true],
+  ['Fideos sin TACC u otros', 'gluten', true],
+  ['Fideos s/TACC o comunes', 'gluten', true],
+  ['Fideos S/TACC', 'gluten', false],
+  ['Fideos s/ TACC', 'gluten', false],
+  ['Pan s/T.A.C.C.', 'gluten', false],
+  ['Hojaldre', 'gluten', true],
+  ['Tapas de hojaldre', 'gluten', true],
+  ['Tapas para pascualina', 'gluten', true],
+  ['Harina apta para celíacos', 'gluten', false],
+  ['Galletitas sin TACC con chips de chocolate y leche', 'leche', true],
+  ['Leche sin lactosa o común', 'leche', true],
+  ['Fideos de arroz o comunes', 'gluten', true],
+  ['Leche de almendras o común', 'leche', true],
+  ['Fideos de arroz', 'gluten', false],
+]
+
+describe('allergen table: y/o, slashes and "or the usual kind"', () => {
+  it.each(MORE_LINES)('"%s" / %s → %s', (ingredient, allergen, expected) => {
+    expect(ingredientHasAllergen(ingredient, allergen)).toBe(expected)
+  })
+})
