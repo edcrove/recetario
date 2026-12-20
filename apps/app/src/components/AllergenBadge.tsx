@@ -20,12 +20,20 @@ export function AllergenBadge({ recipe, showLabel = false }: Props) {
   const c = useThemeColors()
   const { profile, own, diners, incomplete } = useDietaryContext()
 
-  if (incomplete && showLabel)
+  if (incomplete && showLabel) {
+    // Still say what is already known (the user's own allergies), then the gap
+    const known =
+      profile && own
+        ? conflictSummary(recipe, profile, (r) => whoFor(r, own, diners), allergenLabel).text
+        : ''
     return (
       <View testID="allergen-badge-unchecked" style={[s.pill, { backgroundColor: c.warningSoft }]}>
-        <Text style={[s.label, { color: c.warningInk }]}>⚠️ Alergias del hogar sin revisar</Text>
+        <Text style={[s.label, { color: c.warningInk }]}>
+          ⚠️ {known ? `${known} · ` : ''}Alergias del hogar sin revisar
+        </Text>
       </View>
     )
+  }
   if (!profile || !own) return null
 
   const summary = conflictSummary(recipe, profile, (r) => whoFor(r, own, diners), allergenLabel)

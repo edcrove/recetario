@@ -20,6 +20,7 @@ export function useDietaryContext() {
   const diners = joinedDiners(households, userId)
   // If either failed, someone's allergies may be missing: callers must say so
   // rather than show nothing, which would read as "safe"
-  const incomplete = profileFailed || householdsFailed
+  // A failed background refetch over cached data still has the data
+  const incomplete = (profileFailed && !own) || (householdsFailed && !households)
   return { profile: own ? withDiners(own, diners) : undefined, own, diners, incomplete }
 }

@@ -39,6 +39,15 @@ describe('AllergenBadge', () => {
     )
   })
 
+  it('with a failed household load it keeps the conflicts it already knows', async () => {
+    mockGetProfile.mockResolvedValue({ allergens: ['leche'], dietaryRestrictions: [] })
+    mockHouseholds.mockReset().mockRejectedValue(new Error('API 500: {}'))
+    wrap(<AllergenBadge recipe={recipeWithMilk} showLabel />)
+    expect(await screen.findByTestId('allergen-badge-unchecked')).toHaveTextContent(
+      'Leche y lácteos · Alergias del hogar sin revisar',
+    )
+  })
+
   it('renders nothing when there is no conflict', async () => {
     mockGetProfile.mockResolvedValue({ allergens: [], dietaryRestrictions: [] })
     wrap(<AllergenBadge recipe={recipeWithMilk} />)

@@ -50,6 +50,8 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'milanga',
+      'gall de agua',
       'pan flauta',
       'preparado para milanesa',
       'mezcla para milanesa',
@@ -264,6 +266,12 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'berenjena para milanesa',
       'merluza para milanesa',
       'pescado para milanesa',
+      'cuadril para milanesa',
+      'bife para milanesa',
+      'lomo para milanesa',
+      'carnaza para milanesa',
+      'colita para milanesa',
+      'filet para milanesa',
       'pasta de aji',
       'pasta de miso',
       'pan de mantequita',
@@ -303,6 +311,15 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   leche: {
     terms: [
+      'muzzarela',
+      'mozza',
+      'musarela',
+      'mozzarela',
+      'cindor',
+      'serenito',
+      'danette',
+      'finlandia',
+      'yog',
       'mendicrim',
       'gorgonzola',
       'mozarela',
@@ -483,6 +500,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   huevo: {
     terms: [
+      'milanga',
       'torreja',
       'vitel tone',
       'torta',
@@ -563,6 +581,12 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'berenjena para milanesa',
       'merluza para milanesa',
       'pescado para milanesa',
+      'cuadril para milanesa',
+      'bife para milanesa',
+      'lomo para milanesa',
+      'carnaza para milanesa',
+      'colita para milanesa',
+      'filet para milanesa',
       'mayonesa vegana',
       'huevo de lino',
     ],
@@ -804,6 +828,8 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
     'crepes',
     'bollos',
   ],
+  // "q. rallado": the cut word is stripped by normalization, the q stays
+  leche: ['q rallado', 'q cremoso'],
   // Rioplatense "frutas secas" are nuts, not dried fruit
   frutos_secos: ['frutos secos', 'fruto seco', 'frutas secas', 'fruta seca'],
   // "seco" is a cooking word normalization strips: dried fruit is matched raw

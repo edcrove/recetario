@@ -664,6 +664,12 @@ const ROUND5: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
   ['Rallado para milanesa', 'gluten', true],
   ['1 kg de carne para milanesas', 'gluten', false],
   ['1 cda de Savora', 'mostaza', true],
+  // Round 19
+  ['Muzzarela x 1kg', 'leche', true],
+  ['Mozza', 'leche', true],
+  ['Q. rallado', 'leche', true],
+  ['Milangas', 'gluten', true],
+  ['Cuadril para milanesas', 'gluten', false],
   // Too short to be a diminutive of anything
   ['Pito', 'gluten', false],
   ['Mantequilla de maní', 'leche', false],
