@@ -278,6 +278,7 @@ export default function CookModeScreen() {
           baseServings={recipe?.servings ?? 1}
           targetServings={targetServings ?? 1}
           mode={mode}
+          colors={colors}
         />
       ) : (
         <View style={s.body}>
@@ -543,7 +544,7 @@ const makeStyles = (c: ThemeColors) =>
     starActive: { color: c.warning },
     noteInput: {
       borderWidth: 1,
-      borderColor: c.line,
+      borderColor: c.inkSoft,
       borderRadius: 10,
       padding: 12,
       fontSize: 15,

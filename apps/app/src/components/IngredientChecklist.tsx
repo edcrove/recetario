@@ -9,6 +9,8 @@ interface Props {
   baseServings: number
   targetServings: number
   mode?: DisplayMode
+  /** A fixed palette from a screen that ignores the theme (cook mode is always dark). */
+  colors?: ThemeColors
 }
 
 export function IngredientChecklist({
@@ -16,8 +18,10 @@ export function IngredientChecklist({
   baseServings,
   targetServings,
   mode = 'cooking',
+  colors: fixed,
 }: Props) {
-  const colors = useThemeColors()
+  const themed = useThemeColors()
+  const colors = fixed ?? themed
   const s = makeStyles(colors)
   const [checked, setChecked] = useState<Set<number>>(new Set())
 

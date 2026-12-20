@@ -86,9 +86,10 @@ Fixed after that review:
 - **One solid CTA per screen:** "Nueva receta" stays terracotta; Menú, ¿Qué cocino?, Compras and
   the menu's shopping-list button are quiet outlined buttons (sage was being used against its
   meaning).
-- **Red means allergen, only:** new `allergen`/`allergenSoft`/`allergenInk` tokens, used by the
-  allergy pill, the recipe warning and Heladera; amber stays for cautions, and the config delete
-  action no longer borrows the allergy look.
+- **Allergy UI has its own tokens:** `allergen`/`allergenSoft`/`allergenInk` (red, as the spec
+  reserves red for allergens and destructive actions), used by the allergy pill, the recipe
+  warning and Heladera; amber stays for cautions, and the config delete action no longer
+  borrows the allergy look.
 
 Open design debt (MENOR): two header systems, no bottom tab bar (library in the account menu,
 "Compras" off-screen on small phones), text-only recipe cards, desktop week as one column,

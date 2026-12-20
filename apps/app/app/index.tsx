@@ -412,7 +412,7 @@ const makeStyles = (c: ThemeColors) =>
       justifyContent: 'center',
       backgroundColor: c.surface,
       borderWidth: 1,
-      borderColor: c.line,
+      borderColor: c.inkSoft,
       borderRadius: 10,
       alignItems: 'center',
     },

@@ -2,13 +2,23 @@ import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-const { mockGet, mockLog, mockConfirm, router, params } = vi.hoisted(() => ({
+const { mockGet, mockLog, mockConfirm, router, params, checklistColors } = vi.hoisted(() => ({
+  checklistColors: vi.fn(),
   mockGet: vi.fn(),
   mockLog: vi.fn(),
   mockConfirm: vi.fn(),
   router: { back: vi.fn(), push: vi.fn(), replace: vi.fn(), canGoBack: vi.fn(() => true) },
   params: { current: { id: 'r1' } as Record<string, string> },
 }))
+vi.mock('../components/IngredientChecklist', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../components/IngredientChecklist')>()
+  return {
+    IngredientChecklist: (props: Parameters<typeof real.IngredientChecklist>[0]) => {
+      checklistColors(props.colors)
+      return real.IngredientChecklist(props)
+    },
+  }
+})
 
 vi.mock('../api/client', () => ({
   api: { recipes: { get: mockGet }, cookSessions: { log: mockLog } },
@@ -84,6 +94,13 @@ describe('CookModeScreen step timer (tap-to-start)', () => {
     // Advance to step 2 (no durationSeconds) → timer disappears.
     fireEvent.click(screen.getByTestId('cook-next'))
     await waitFor(() => expect(screen.queryByTestId('cook-timer')).not.toBeInTheDocument())
+  })
+
+  it('the ingredient list uses the dark cook-mode palette whatever the theme', async () => {
+    const { darkColors } = await import('../theme/tokens')
+    wrap()
+    fireEvent.click(await screen.findByTestId('cook-tab-ingredients'))
+    await waitFor(() => expect(checklistColors).toHaveBeenCalledWith(darkColors))
   })
 
   it('scales the ingredient list to the servings chosen on the detail screen', async () => {

@@ -475,7 +475,7 @@ const makeStyles = (c: ThemeColors) =>
       padding: 12,
       backgroundColor: c.surface,
       borderWidth: 1,
-      borderColor: c.line,
+      borderColor: c.inkSoft,
       borderRadius: 8,
       alignItems: 'center',
     },
