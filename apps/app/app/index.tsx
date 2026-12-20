@@ -66,7 +66,7 @@ export default function HomeScreen() {
     data: recipes = [],
     isLoading,
     isFetching,
-    error,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey: ['recipes', query, activeType, dietary],
@@ -93,7 +93,9 @@ export default function HomeScreen() {
       </View>
     )
 
-  if (error) return <ErrorState message="Error al cargar recetas" onRetry={() => void refetch()} />
+  // A failed refetch keeps the saved copy on screen (offline): error only with nothing to show
+  if (isLoadingError)
+    return <ErrorState message="Error al cargar recetas" onRetry={() => void refetch()} />
 
   return (
     <View style={styles.container}>

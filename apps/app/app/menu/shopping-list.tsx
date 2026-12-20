@@ -43,7 +43,7 @@ export default function ShoppingListScreen() {
     data: items = [],
     isLoading,
     isFetching,
-    error,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey,
@@ -74,7 +74,7 @@ export default function ShoppingListScreen() {
       </View>
     )
 
-  if (error)
+  if (isLoadingError)
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>Error al cargar la lista</Text>

@@ -56,7 +56,7 @@ export default function MenuWeekScreen() {
   const {
     data: entries = [],
     isLoading,
-    error,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey: ['menu', weekStart],
@@ -139,7 +139,8 @@ export default function MenuWeekScreen() {
       </View>
     )
 
-  if (error) return <ErrorState message="Error al cargar el menú" onRetry={() => void refetch()} />
+  if (isLoadingError)
+    return <ErrorState message="Error al cargar el menú" onRetry={() => void refetch()} />
 
   return (
     <ScrollView ref={scrollRef} style={s.container}>

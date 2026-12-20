@@ -61,6 +61,7 @@ export default function RecipeDetailScreen() {
     data: recipe,
     isLoading,
     error,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey: ['recipe', id],
@@ -119,7 +120,7 @@ export default function RecipeDetailScreen() {
         <ActivityIndicator size="large" />
       </View>
     )
-  if (error || !recipe) {
+  if (isLoadingError || !recipe) {
     const info = loadErrorInfo(error ?? new Error('API 404'), 'la receta')
     return (
       <ErrorState

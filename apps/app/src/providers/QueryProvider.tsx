@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import type { ReactNode } from 'react'
@@ -54,6 +54,11 @@ const persister = storage
  * signal (kitchens and supermarkets): the cache is saved to the device and
  * restored on start. Signing out clears it (AuthProvider calls clear()).
  */
+// React Query assumes it is online until an online/offline event fires, so an app
+// opened without signal would refetch, fail and hide the saved copy behind errors
+if (typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean')
+  onlineManager.setOnline(navigator.onLine)
+
 export function QueryProvider({ children }: { children: ReactNode }) {
   if (!persister) return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   return (

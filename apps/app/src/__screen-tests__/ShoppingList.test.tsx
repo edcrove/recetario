@@ -69,6 +69,31 @@ describe('ShoppingListScreen', () => {
     expect(await screen.findByText('No hay ingredientes para esta semana')).toBeInTheDocument()
   })
 
+  it('without signal, a failed refresh keeps the saved list on screen', async () => {
+    // The saved copy (restored from the device) is there; the network refresh fails
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(
+      ['shopping-list', '2026-07-06'],
+      [entry({ ingredient: 'Tomate', key: 'tomate', aisle: 'verduleria' })],
+      { updatedAt: Date.now() - 60 * 60 * 1000 },
+    )
+    mockShoppingList.mockRejectedValue(new TypeError('Failed to fetch'))
+    render(
+      <QueryClientProvider client={client}>
+        <ShoppingListScreen />
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(mockShoppingList).toHaveBeenCalled())
+    expect(await screen.findByText(/Tomate/)).toBeInTheDocument()
+    expect(screen.queryByText('Error al cargar la lista')).toBeNull()
+  })
+
+  it('a first load that fails with nothing saved shows the error', async () => {
+    mockShoppingList.mockRejectedValue(new TypeError('Failed to fetch'))
+    wrap(<ShoppingListScreen />)
+    expect(await screen.findByText('Error al cargar la lista')).toBeInTheDocument()
+  })
+
   it('renders aisle section headers and overall progress', async () => {
     mockShoppingList.mockResolvedValue([
       entry({ ingredient: 'Tomate', key: 'tomate', aisle: 'verduleria', checked: true }),

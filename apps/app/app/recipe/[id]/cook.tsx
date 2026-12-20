@@ -50,7 +50,7 @@ export default function CookModeScreen() {
   const {
     data: recipe,
     isLoading,
-    error,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey: ['recipe', id],
@@ -149,7 +149,7 @@ export default function CookModeScreen() {
     )
 
   // Not "Esta receta no tiene pasos": that would be wrong when the load failed
-  if (error)
+  if (isLoadingError)
     return <ErrorState message="No se pudo cargar la receta." onRetry={() => void refetch()} />
 
   const total = steps.length
