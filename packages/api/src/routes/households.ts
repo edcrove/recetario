@@ -2,6 +2,9 @@ import { createRouter } from './router.js'
 import { createRoute as defineRoute, z } from '@hono/zod-openapi'
 import {
   HouseholdDinerInputSchema,
+  HouseholdDinerUpdateSchema,
+  ALLERGENS,
+  toAllergenKey,
   HouseholdDinerSchema,
   HouseholdMemberSchema,
   HouseholdSchema,
@@ -257,7 +260,21 @@ const dinerBody = {
   content: { 'application/json': { schema: HouseholdDinerInputSchema } },
   required: true,
 }
+const dinerUpdateBody = {
+  content: { 'application/json': { schema: HouseholdDinerUpdateSchema } },
+  required: true,
+}
+
+/** Allergens nobody recognises ("pescadoo") would never warn anyone: refuse them. */
+function unknownAllergenError(allergens: readonly string[] | undefined): string | null {
+  const unknown = (allergens ?? []).filter((a) => toAllergenKey(a) === null)
+  return unknown.length > 0
+    ? `Unknown allergen: ${unknown.join(', ')}. Use one of: ${ALLERGENS.join(', ')}`
+    : null
+}
+
 const dinerErrors = {
+  400: { content: { 'application/json': { schema: errorSchema } }, description: 'Invalid' },
   403: { content: { 'application/json': { schema: errorSchema } }, description: 'Viewer' },
   404: { content: { 'application/json': { schema: errorSchema } }, description: 'Not found' },
 }
@@ -282,15 +299,18 @@ householdsRoute.openapi(addDinerRoute, async (c) => {
   const access = await householdRepository.canEditDiners(id, c.get('ownerId'))
   if (access === 'not_member') return c.json({ error: 'Household not found' }, 404)
   if (access === 'no') return c.json({ error: 'Forbidden' }, 403)
-  return c.json(await householdRepository.addDiner(id, c.req.valid('json')), 201)
+  const body = c.req.valid('json')
+  const invalid = unknownAllergenError(body.allergens)
+  if (invalid) return c.json({ error: invalid }, 400)
+  return c.json(await householdRepository.addDiner(id, body), 201)
 })
 
-// PUT /households/:id/diners/:dinerId — replaces name, allergens and diets
+// PUT /households/:id/diners/:dinerId — changes only the fields sent
 const updateDinerRoute = defineRoute({
   method: 'put',
   path: '/{id}/diners/{dinerId}',
   security: [{ ApiKeyAuth: [] }],
-  request: { params: dinerParams, body: dinerBody },
+  request: { params: dinerParams, body: dinerUpdateBody },
   responses: {
     200: {
       content: { 'application/json': { schema: HouseholdDinerSchema } },
@@ -305,7 +325,10 @@ householdsRoute.openapi(updateDinerRoute, async (c) => {
   const access = await householdRepository.canEditDiners(id, c.get('ownerId'))
   if (access === 'not_member') return c.json({ error: 'Household not found' }, 404)
   if (access === 'no') return c.json({ error: 'Forbidden' }, 403)
-  const diner = await householdRepository.updateDiner(id, dinerId, c.req.valid('json'))
+  const body = c.req.valid('json')
+  const invalid = unknownAllergenError(body.allergens)
+  if (invalid) return c.json({ error: invalid }, 400)
+  const diner = await householdRepository.updateDiner(id, dinerId, body)
   if (!diner) return c.json({ error: 'Diner not found' }, 404)
   return c.json(diner, 200)
 })

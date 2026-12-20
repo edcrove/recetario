@@ -101,6 +101,31 @@ describe.skipIf(skip).sequential('Household diners', () => {
     expect(await mine(outsider)).toEqual([])
   })
 
+  it('a rename-only update keeps the allergens and diets; an empty body changes nothing', async () => {
+    const [hh] = await mine(partner)
+    const id = hh!.diners[0]!.id
+    const put = (body: unknown) =>
+      app.request(`/v1/households/${householdId}/diners/${id}`, {
+        method: 'PUT',
+        headers: auth(partner),
+        body: JSON.stringify(body),
+      })
+    const before = hh!.diners[0]!
+    const renamed = await put({ name: 'Sofía' })
+    expect(renamed.status).toBe(200)
+    expect(await renamed.json()).toMatchObject({
+      name: 'Sofía',
+      allergens: before.allergens,
+      dietaryRestrictions: before.dietaryRestrictions,
+    })
+    expect(await (await put({})).json()).toMatchObject({
+      name: 'Sofía',
+      allergens: before.allergens,
+    })
+    expect((await put({ allergens: ['pescadoo'] })).status).toBe(400)
+    await put({ name: 'Sofi' })
+  })
+
   it('a diner from another household cannot be touched through this one', async () => {
     const other = await app.request('/v1/households', {
       method: 'POST',
