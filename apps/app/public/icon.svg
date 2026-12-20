@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#B93E14"/>
+  <!-- A pot with steam: the recipe book's mark -->
+  <g fill="none" stroke="#FFF6F1" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M196 150c-16 20 16 36 0 58M256 132c-16 22 16 40 0 66M316 150c-16 20 16 36 0 58"/>
+    <path d="M128 250h256v64c0 52-42 94-94 94h-68c-52 0-94-42-94-94z"/>
+    <path d="M104 268h24M384 268h24"/>
+  </g>
+</svg>

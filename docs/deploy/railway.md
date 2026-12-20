@@ -1,7 +1,7 @@
 # Deploying the API to Railway
 
 How the Recetario API and its Postgres run on Railway ([ADR-012](../adr/ADR-012-deployment-hosting-and-distribution.md)),
-written so the whole setup can be rebuilt from scratch. The app (PWA) is a separate story.
+written so the whole setup can be rebuilt from scratch. The app (installable web app) is deployed with [pwa.md](pwa.md).
 
 ## What the repo provides
 
