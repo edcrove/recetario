@@ -50,6 +50,14 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'choripan',
+      'fugazza',
+      'fugazzeta',
+      'torreja',
+      'calamar a la romana',
+      'pebete',
+      'cañoncito',
+      'pepa',
       'torta',
       'cupcake',
       'bola de fraile',
@@ -226,6 +234,10 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'galleton',
     ],
     except: [
+      'torta de arroz',
+      'tortita de arroz',
+      'pan de manteca',
+      'galletita de arroz',
       'pasta de curry',
       'harina de maiz',
       'harina de arroz',
@@ -258,6 +270,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   leche: {
     terms: [
+      'torreja',
+      'fugazzeta',
       'torta',
       'cupcake',
       'cookie',
@@ -378,6 +392,10 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'dambo',
     ],
     except: [
+      'queso de soja',
+      'quesito de soja',
+      'torta de arroz',
+      'tortita de arroz',
       'feta de',
       'jamon en feta',
       'salame en feta',
@@ -419,6 +437,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   huevo: {
     terms: [
+      'torreja',
+      'vitel tone',
       'torta',
       'cupcake',
       'cookie',
@@ -487,6 +507,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   pescado: {
     terms: [
+      'vitel tone',
+      'cornalito',
       'ceviche',
       'bastoncito de pescado',
       'pescado',
@@ -960,21 +982,54 @@ function isToast(line: string): boolean {
  */
 function diminutiveBases(word: string): string[] {
   const w = word.replace(/s$/, '')
-  const m = /^(.+?)(ecit|ecill|cit|it)([oa])$/.exec(w)
-  if (!m || m[1]!.length < 2) return []
-  const stem = m[1]!
-  return [...new Set([stem, `${stem}o`, `${stem}a`, `${stem}${m[3]}`])]
+  if (!/(?:it|cit|ecit|ecill)[oa]$/.test(w) || NOT_DIMINUTIVE.test(w)) return []
+  const out = new Set<string>()
+  // Every way the suffix can split: "nuecita" is nue+cita and nu+ecita
+  for (const suffix of ['ecito', 'ecita', 'ecillo', 'ecilla', 'cito', 'cita', 'ito', 'ita']) {
+    if (!w.endsWith(suffix)) continue
+    const stem = w.slice(0, -suffix.length)
+    if (stem.length < 2) continue
+    // Spelling changes before the suffix: mante(qu)ita → manteca, nue(c)ita → nuez
+    const stems = [stem]
+    if (stem.endsWith('qu')) stems.push(`${stem.slice(0, -2)}c`)
+    if (stem.endsWith('c')) stems.push(`${stem.slice(0, -1)}z`)
+    for (const st of stems) for (const end of ['', 'o', 'a', 'e']) out.add(`${st}${end}`)
+  }
+  return [...out]
+}
+
+/** Common -ito/-ita words that are not diminutives of a food, and small measures. */
+const NOT_DIMINUTIVE =
+  /^(?:cucharadit[ao]|cucharit[ao]|pedacit[ao]|chorrit[ao]|poquit[ao]|puñadit[ao]|pizquit[ao]|ratit[ao]|bonit[ao]|pancit[ao]|cocinit[ao]|tacit[ao])$/
+
+const TERM_WORDS = new Map<Allergen, Set<string>>()
+/** Every word of an allergen's terms (normalized), to skip useless candidates fast. */
+function termWords(key: Allergen): Set<string> {
+  let set = TERM_WORDS.get(key)
+  if (!set) {
+    set = new Set([
+      ...NORMALIZED[key].terms.flatMap((t) => t.split(' ')),
+      ...(RAW_TERMS[key] ?? []).flatMap((t) => t.split(' ')),
+      // matched by isToast, not by the table
+      ...(key === 'gluten' ? ['tostada'] : []),
+    ])
+    TERM_WORDS.set(key, set)
+  }
+  return set
 }
 
 /** "2 huevitos", "sanguchitos de miga": the same line with the diminutive undone. */
-function undoDiminutives(line: string): { variant: string; without: string }[] {
+function undoDiminutives(line: string, key: Allergen): { variant: string; without: string }[] {
   const words = plainLower(line)
     .split(/[^a-z0-9ñ]+/)
     .filter(Boolean)
   const out: { variant: string; without: string }[] = []
   words.forEach((w, i) => {
     const without = [...words.slice(0, i), ...words.slice(i + 1)].join(' ')
-    for (const base of diminutiveBases(w)) {
+    // Only bases that are a word of one of this allergen's terms can matter
+    for (const base of diminutiveBases(w).filter(
+      (b) => termWords(key).has(norm(b)) || termWords(key).has(b),
+    )) {
       out.push({ variant: [...words.slice(0, i), base, ...words.slice(i + 1)].join(' '), without })
     }
   })
@@ -1006,7 +1061,7 @@ function partHasAllergen(ingredientName: string, key: Allergen, depth = 0): bool
   // (not a diminutive) would lose its exception and read as pasta
   return (
     depth === 0 &&
-    undoDiminutives(ingredientName).some(
+    undoDiminutives(ingredientName, key).some(
       ({ variant, without }) =>
         partHasAllergen(variant, key, 1) && !partHasAllergen(without, key, 1),
     )
