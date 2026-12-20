@@ -13,7 +13,11 @@ const {
   mockNotify,
   mockIsViewer,
   mockSetStatus,
+  mockGetRecipe,
+  mockDietary,
 } = vi.hoisted(() => ({
+  mockGetRecipe: vi.fn(),
+  mockDietary: vi.fn((): unknown => ({ profile: undefined, own: undefined, diners: [] })),
   mockSetStatus: vi.fn().mockResolvedValue({}),
   mockGetWeek: vi.fn(),
   mockRemove: vi.fn().mockResolvedValue(undefined),
@@ -33,8 +37,10 @@ vi.mock('../api/client', () => ({
       setStatus: mockSetStatus,
       dayNutrition: vi.fn().mockResolvedValue(null),
     },
+    recipes: { get: mockGetRecipe },
   },
 }))
+vi.mock('../hooks/useDietaryContext', () => ({ useDietaryContext: mockDietary }))
 vi.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: vi.fn(), replace: vi.fn() }),
 }))
@@ -72,6 +78,8 @@ describe('MenuWeekScreen (planner)', () => {
     vi.clearAllMocks()
     mockIsViewer.mockReturnValue(false)
     mockConfirm.mockResolvedValue(true)
+    mockDietary.mockReturnValue({ profile: undefined, own: undefined, diners: [] })
+    mockGetRecipe.mockResolvedValue({ id: RID, ingredients: [], dietaryTags: [] })
   })
 
   it('renders planned entries in their day/slot and an add button per slot', async () => {
@@ -145,13 +153,46 @@ describe('MenuWeekScreen (planner)', () => {
     const day = addDays(monday, 1)
     const theirs = await screen.findByTestId(`menu-entry-${day}-Cena-${RID}`)
     expect(theirs).toHaveTextContent('Milanesas')
-    expect(theirs).toBeDisabled()
     expect(screen.queryByTestId(`menu-remove-${day}-Cena-${RID}`)).toBeNull()
+    // It still opens, to see or cook it — but not to change it
     fireEvent.click(theirs)
     expect(screen.queryByTestId('menu-modal-delete')).toBeNull()
+    expect(screen.queryByTestId('menu-modal-save')).toBeNull()
+    expect(screen.getByText(/Lo planificó otra persona del hogar/)).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('menu-modal-view'))
+    expect(mockPush).toHaveBeenCalledWith(`/recipe/${RID}`)
     // Mine, next to it, stays editable
     expect(screen.getByTestId(`menu-entry-${day}-Almuerzo-${RID}`)).toBeEnabled()
     expect(screen.getByTestId(`menu-remove-${day}-Almuerzo-${RID}`)).toBeInTheDocument()
+  })
+
+  it('a planned dish says which allergen it has and for whom, and opens cook mode', async () => {
+    mockGetWeek.mockResolvedValue([entry()])
+    mockGetRecipe.mockResolvedValue({
+      id: RID,
+      ingredients: [{ name: 'huevos', quantity: 2, unit: null }],
+      dietaryTags: [],
+    })
+    mockDietary.mockReturnValue({
+      profile: { allergens: ['huevo'], dietaryRestrictions: [] },
+      own: { allergens: [], dietaryRestrictions: [] },
+      diners: [
+        {
+          id: 'd1',
+          householdId: 'h1',
+          name: 'Sofi',
+          allergens: ['huevo'],
+          dietaryRestrictions: [],
+        },
+      ],
+    })
+    wrap()
+    const badge = await screen.findByTestId('allergen-badge')
+    expect(badge).toHaveTextContent('Huevo (Sofi)')
+    expect(badge.getAttribute('accessibilityLabel')).toBe('Atención: Contiene Huevo (Sofi)')
+    fireEvent.click(screen.getByTestId(`menu-entry-${addDays(monday, 1)}-Cena-${RID}`))
+    fireEvent.click(screen.getByTestId('menu-modal-cook'))
+    expect(mockPush).toHaveBeenCalledWith(`/recipe/${RID}/cook`)
   })
 
   it('two housemates planning the same dish in one slot both show, each its own chip', async () => {

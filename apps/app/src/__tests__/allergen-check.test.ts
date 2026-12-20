@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { checkAllergens, DIETARY_LABELS } from '../utils/allergenCheck'
+import { checkAllergens, conflictSummary, DIETARY_LABELS } from '../utils/allergenCheck'
 import type { Recipe } from '@recetario/shared'
 
 function recipe(overrides: Partial<Pick<Recipe, 'ingredients' | 'dietaryTags'>> = {}) {
@@ -93,5 +93,49 @@ describe('DIETARY_LABELS', () => {
   it('has a friendly Spanish label for every DIETARY_TAGS value', () => {
     expect(DIETARY_LABELS['sin-lactosa']).toBe('Sin lactosa')
     expect(DIETARY_LABELS['vegano']).toBe('Vegano')
+  })
+})
+
+describe('conflictSummary', () => {
+  const r = (...names: string[]) =>
+    ({
+      ingredients: names.map((name) => ({ name, quantity: null, unit: null })),
+      dietaryTags: [],
+    }) as unknown as Pick<Recipe, 'ingredients' | 'dietaryTags'>
+  const label = (a: string) => (a === 'huevo' ? 'Huevo' : a === 'mani' ? 'Maní' : a)
+
+  it('names the allergen and whom it is for', () => {
+    const out = conflictSummary(
+      r('2 huevos', 'maní tostado'),
+      { allergens: ['huevo', 'mani'] },
+      (a) => (a === 'huevo' ? ['Sofi'] : ['vos']),
+      label,
+    )
+    expect(out).toEqual({
+      text: 'Huevo (Sofi), Maní',
+      hasAllergen: true,
+      accessibilityLabel: 'Atención: Contiene Huevo (Sofi), Maní',
+    })
+  })
+
+  it('a broken diet alone is not an allergen', () => {
+    const out = conflictSummary(
+      r('panceta'),
+      { dietaryRestrictions: ['vegetariano'] },
+      () => ['vos', 'Ana'],
+      label,
+    )
+    expect(out.hasAllergen).toBe(false)
+    expect(out.text).toBe('no apta Vegetariano (vos, Ana)')
+    expect(out.accessibilityLabel).toBe('Atención: no apta Vegetariano (vos, Ana)')
+  })
+
+  it('nothing to say when nothing conflicts or there is no profile', () => {
+    expect(conflictSummary(r('arroz'), { allergens: ['huevo'] }, () => [], label).text).toBe('')
+    expect(conflictSummary(r('huevo'), undefined, () => [], label)).toEqual({
+      text: '',
+      hasAllergen: false,
+      accessibilityLabel: '',
+    })
   })
 })

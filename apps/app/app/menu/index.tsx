@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Modal,
 } from 'react-native'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { api } from '../../src/api/client'
 import { ErrorState } from '../../src/components/ErrorState'
@@ -21,6 +21,7 @@ import { useIsViewer } from '../../src/hooks/useIsViewer'
 import { useAuth } from '../../src/providers/AuthProvider'
 import { ViewerNotice } from '../../src/components/ViewerNotice'
 import { DayNutritionSummary } from '../../src/components/DayNutritionSummary'
+import { AllergenBadge } from '../../src/components/AllergenBadge'
 import { useThemeColors, fonts, type ThemeColors } from '../../src/theme/tokens'
 
 const SLOTS: MenuSlot[] = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena', 'Snacks/Otros']
@@ -89,6 +90,20 @@ export default function MenuWeekScreen() {
   })
 
   const entryMap = buildEntryMap(entries)
+
+  // The week's dishes, loaded once each (and shared with the recipe screen's
+  // cache), so every chip can warn about allergens for whoever eats at the table.
+  const recipeIds = [...new Set((entries ?? []).flatMap((e) => (e.recipeId ? [e.recipeId] : [])))]
+  const recipeQueries = useQueries({
+    queries: recipeIds.map((id) => ({
+      queryKey: ['recipe', id],
+      queryFn: () => api.recipes.get(id),
+      staleTime: 60_000,
+    })),
+  })
+  const recipesById = new Map(
+    recipeQueries.flatMap((q) => (q.data ? [[q.data.id, q.data] as const] : [])),
+  )
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
 
   function openEdit(entry: MenuEntry) {
@@ -151,8 +166,9 @@ export default function MenuWeekScreen() {
                       <View key={entry.id} style={s.entryChip}>
                         <TouchableOpacity
                           testID={`menu-entry-${day}-${slot}-${entry.recipeId}`}
+                          accessibilityRole="button"
+                          accessibilityHint="Abre el plato: ver receta, cocinar o cambiar porciones"
                           style={s.entryChipInner}
-                          disabled={!canEdit(entry)}
                           onPress={() => openEdit(entry)}
                         >
                           <Text
@@ -163,6 +179,9 @@ export default function MenuWeekScreen() {
                             {entry.recipeName ?? 'Receta'}
                           </Text>
                           <Text style={s.entryServings}>{entry.servings} porc.</Text>
+                          {recipesById.get(entry.recipeId) && (
+                            <AllergenBadge recipe={recipesById.get(entry.recipeId)!} showLabel />
+                          )}
                         </TouchableOpacity>
                         {canEdit(entry) && (
                           <TouchableOpacity
@@ -223,83 +242,134 @@ export default function MenuWeekScreen() {
         <View style={s.modalOverlay}>
           <View style={s.modalCard}>
             <Text style={s.modalTitle}>{editing?.recipeName ?? 'Receta'}</Text>
-            <Text style={s.modalSub}>Porciones</Text>
-            <View style={s.servingsRow}>
-              <TouchableOpacity
-                style={s.servingsBtn}
-                onPress={() => setEditServings((v) => Math.max(1, v - 1))}
-              >
-                <Text style={s.servingsBtnText}>−</Text>
-              </TouchableOpacity>
-              <Text style={s.servingsValue}>{editServings}</Text>
-              <TouchableOpacity style={s.servingsBtn} onPress={() => setEditServings((v) => v + 1)}>
-                <Text style={s.servingsBtnText}>+</Text>
-              </TouchableOpacity>
-            </View>
+            {editing?.recipeId && recipesById.get(editing.recipeId) && (
+              <AllergenBadge recipe={recipesById.get(editing.recipeId)!} showLabel />
+            )}
+            {editing?.recipeId && (
+              <View style={s.statusRow}>
+                <TouchableOpacity
+                  testID="menu-modal-view"
+                  style={s.statusBtn}
+                  onPress={() => {
+                    const id = editing.recipeId!
+                    setEditing(null)
+                    router.push(`/recipe/${id}` as never)
+                  }}
+                >
+                  <Text style={s.statusBtnText}>Ver receta</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID="menu-modal-cook"
+                  style={s.statusBtn}
+                  onPress={() => {
+                    const id = editing.recipeId!
+                    setEditing(null)
+                    router.push(`/recipe/${id}/cook` as never)
+                  }}
+                >
+                  <Text style={s.statusBtnText}>Iniciar cocina</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            {editing && !canEdit(editing) && (
+              <Text style={s.modalSub}>
+                {isViewer
+                  ? 'Podés verlo, pero no cambiar el menú.'
+                  : 'Lo planificó otra persona del hogar: solo ella puede cambiarlo.'}
+              </Text>
+            )}
+            {editing && canEdit(editing) && <Text style={s.modalSub}>Porciones</Text>}
+            {editing && canEdit(editing) && (
+              <View style={s.servingsRow}>
+                <TouchableOpacity
+                  style={s.servingsBtn}
+                  onPress={() => setEditServings((v) => Math.max(1, v - 1))}
+                >
+                  <Text style={s.servingsBtnText}>−</Text>
+                </TouchableOpacity>
+                <Text style={s.servingsValue}>{editServings}</Text>
+                <TouchableOpacity
+                  style={s.servingsBtn}
+                  onPress={() => setEditServings((v) => v + 1)}
+                >
+                  <Text style={s.servingsBtnText}>+</Text>
+                </TouchableOpacity>
+              </View>
+            )}
             <View style={s.modalActions}>
-              <TouchableOpacity
-                testID="menu-modal-save"
-                style={s.modalSaveBtn}
-                disabled={updateServingsMutation.isPending}
-                onPress={() => {
-                  if (!editing?.recipeId) return
-                  updateServingsMutation.mutate({
-                    date: editing.date,
-                    slot: editing.slot,
-                    recipeId: editing.recipeId,
-                    servings: editServings,
-                  })
-                }}
-              >
-                <Text style={s.modalSaveBtnText}>
-                  {updateServingsMutation.isPending ? 'Guardando…' : 'Guardar'}
-                </Text>
-              </TouchableOpacity>
-              {editing?.recipeId && (
-                <View style={s.statusRow}>
-                  {(
-                    [
-                      ['cooked', '✓ Cocinada'],
-                      ['skipped', 'No se hizo'],
-                      ['planned', 'Planificada'],
-                    ] as const
-                  )
-                    .filter(([st]) => st !== (editing.status ?? 'planned'))
-                    .map(([st, label]) => (
-                      <TouchableOpacity
-                        key={st}
-                        testID={`menu-modal-status-${st}`}
-                        style={s.statusBtn}
-                        disabled={statusMutation.isPending}
-                        onPress={() => statusMutation.mutate({ entry: editing, status: st })}
-                      >
-                        <Text style={s.statusBtnText}>{label}</Text>
-                      </TouchableOpacity>
-                    ))}
-                </View>
+              {editing && canEdit(editing) && (
+                <>
+                  <TouchableOpacity
+                    testID="menu-modal-save"
+                    style={s.modalSaveBtn}
+                    disabled={updateServingsMutation.isPending}
+                    onPress={() => {
+                      if (!editing?.recipeId) return
+                      updateServingsMutation.mutate({
+                        date: editing.date,
+                        slot: editing.slot,
+                        recipeId: editing.recipeId,
+                        servings: editServings,
+                      })
+                    }}
+                  >
+                    <Text style={s.modalSaveBtnText}>
+                      {updateServingsMutation.isPending ? 'Guardando…' : 'Guardar'}
+                    </Text>
+                  </TouchableOpacity>
+                  {editing?.recipeId && (
+                    <View style={s.statusRow}>
+                      {(
+                        [
+                          ['cooked', '✓ Cocinada'],
+                          ['skipped', 'No se hizo'],
+                          ['planned', 'Planificada'],
+                        ] as const
+                      )
+                        .filter(([st]) => st !== (editing.status ?? 'planned'))
+                        .map(([st, label]) => (
+                          <TouchableOpacity
+                            key={st}
+                            testID={`menu-modal-status-${st}`}
+                            style={s.statusBtn}
+                            disabled={statusMutation.isPending}
+                            onPress={() => statusMutation.mutate({ entry: editing, status: st })}
+                          >
+                            <Text style={s.statusBtnText}>{label}</Text>
+                          </TouchableOpacity>
+                        ))}
+                    </View>
+                  )}
+                  <TouchableOpacity
+                    testID="menu-modal-delete"
+                    style={s.modalDeleteBtn}
+                    onPress={async () => {
+                      if (!editing?.recipeId) return
+                      const ok = await confirmAsync(
+                        'Quitar del menú',
+                        `¿Quitar "${editing.recipeName ?? 'Receta'}" de ${editing.slot.toLowerCase()}?`,
+                      )
+                      if (!ok) return
+                      removeMutation.mutate({
+                        date: editing.date,
+                        slot: editing.slot,
+                        recipeId: editing.recipeId,
+                      })
+                      setEditing(null)
+                    }}
+                  >
+                    <Text style={s.modalDeleteBtnText}>Eliminar del menú</Text>
+                  </TouchableOpacity>
+                </>
               )}
               <TouchableOpacity
-                testID="menu-modal-delete"
-                style={s.modalDeleteBtn}
-                onPress={async () => {
-                  if (!editing?.recipeId) return
-                  const ok = await confirmAsync(
-                    'Quitar del menú',
-                    `¿Quitar "${editing.recipeName ?? 'Receta'}" de ${editing.slot.toLowerCase()}?`,
-                  )
-                  if (!ok) return
-                  removeMutation.mutate({
-                    date: editing.date,
-                    slot: editing.slot,
-                    recipeId: editing.recipeId,
-                  })
-                  setEditing(null)
-                }}
+                testID="menu-modal-close"
+                style={s.modalCancelBtn}
+                onPress={() => setEditing(null)}
               >
-                <Text style={s.modalDeleteBtnText}>Eliminar del menú</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.modalCancelBtn} onPress={() => setEditing(null)}>
-                <Text style={s.modalCancelBtnText}>Cancelar</Text>
+                <Text style={s.modalCancelBtnText}>
+                  {editing && canEdit(editing) ? 'Cancelar' : 'Cerrar'}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
