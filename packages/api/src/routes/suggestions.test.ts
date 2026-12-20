@@ -26,6 +26,17 @@ vi.mock('../db/menu-repository.js', () => ({
 const { mockUserToday } = vi.hoisted(() => ({ mockUserToday: vi.fn(async () => '2026-07-06') }))
 vi.mock('../db/user-time.js', () => ({ userToday: mockUserToday }))
 
+const { mockFindProfile, mockListHouseholds } = vi.hoisted(() => ({
+  mockFindProfile: vi.fn(async (): Promise<unknown> => null),
+  mockListHouseholds: vi.fn(async (): Promise<unknown[]> => []),
+}))
+vi.mock('../db/account-repository.js', () => ({
+  accountRepository: { findProfile: mockFindProfile },
+}))
+vi.mock('../db/household-repository.js', () => ({
+  householdRepository: { listForUser: mockListHouseholds },
+}))
+
 vi.mock('../db/index.js', () => ({
   getDb: vi.fn(() => {
     throw new Error('DB not available in tests')
@@ -72,6 +83,26 @@ async function post(body: object) {
 }
 
 describe('POST /v1/suggestions/from-ingredients', () => {
+  it('a dish someone at the table is allergic to says so and goes last', async () => {
+    mockPantry.listHouseholdRecipesWithIngredients.mockResolvedValue([
+      recipe('a', 'Tortilla', ['huevo', 'papa']),
+      recipe('b', 'Papas al horno', ['papa', 'aceite']),
+    ])
+    mockFindProfile.mockResolvedValueOnce({ allergens: [], dietaryRestrictions: ['vegetariano'] })
+    mockListHouseholds.mockResolvedValueOnce([
+      {
+        members: [{ userId: 'dev', acceptedAt: '2026-01-01T00:00:00Z' }],
+        diners: [{ name: 'Sofi', allergens: ['huevo'], dietaryRestrictions: [] }],
+      },
+    ])
+    const res = await post({ ingredients: ['huevo', 'papa'] })
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { title: string; conflicts: unknown[] }[]
+    expect(body.map((r) => r.title)).toEqual(['Papas al horno', 'Tortilla'])
+    expect(body[0]!.conflicts).toEqual([])
+    expect(body[1]!.conflicts).toEqual([{ restriction: 'huevo', kind: 'allergen', who: ['Sofi'] }])
+  })
+
   it('ranks recipes by ad-hoc ingredient coverage', async () => {
     mockPantry.listHouseholdRecipesWithIngredients.mockResolvedValue([
       recipe('a', 'Falta', ['pollo', 'arroz', 'sal']),

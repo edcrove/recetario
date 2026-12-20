@@ -12,7 +12,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { api } from '../../src/api/client'
 import { ErrorState } from '../../src/components/ErrorState'
-import { suggestionNotes } from '../../src/utils/suggestionNotes'
+import { conflictNote, suggestionNotes } from '../../src/utils/suggestionNotes'
+import { allergenLabel } from '@recetario/shared'
+import { DIETARY_LABELS } from '../../src/utils/allergenCheck'
 import { macroStrip } from '../../src/utils/macroStrip'
 import { splitSuggestions, type Suggestion } from '../../src/utils/fridgeSections'
 import { getWeekStart, localIsoDate } from '../../src/utils/weekMath'
@@ -269,6 +271,11 @@ function Card({
           En tu objetivo
         </Text>
       )}
+      {conflictNote(r.conflicts, allergenLabel, (d) => DIETARY_LABELS[d] ?? d) ? (
+        <Text testID={`heladera-conflict-${r.id}`} style={s.conflict}>
+          {conflictNote(r.conflicts, allergenLabel, (d) => DIETARY_LABELS[d] ?? d)}
+        </Text>
+      ) : null}
       {suggestionNotes(r).map((note) => (
         <Text key={note} style={s.note}>
           {note}
@@ -281,6 +288,16 @@ function Card({
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.surface },
+    conflict: {
+      marginTop: 6,
+      alignSelf: 'flex-start',
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 6,
+      backgroundColor: c.warningSoft,
+      color: c.ink,
+      fontSize: 13,
+    },
     headerRow: {
       flexDirection: 'row',
       alignItems: 'center',

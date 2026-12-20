@@ -10,6 +10,8 @@ export interface Suggestion {
   usesExpiring?: string[]
   recentlyCooked?: boolean
   avgRating?: number | null
+  /** Allergens/diets it breaks for someone at the table (API ≥ 2026-12). */
+  conflicts?: { restriction: string; kind: 'allergen' | 'diet'; who: string[] }[]
 }
 
 export interface SuggestionSections {
