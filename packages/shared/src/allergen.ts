@@ -84,6 +84,26 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'salsa de soja',
       'shoyu',
       'tamari',
+      'penne',
+      'fusilli',
+      'lasaña',
+      'canelon',
+      'sorrentino',
+      'capeletti',
+      'capeleti',
+      'prepizza',
+      'pizza',
+      'panko',
+      'medialuna',
+      'crutones',
+      'croutons',
+      'grisin',
+      'alfajor',
+      'tempura',
+      'empanado',
+      'empanada',
+      'pionono',
+      'pan de molde',
     ],
     except: [
       'harina de maiz',
@@ -102,6 +122,16 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'pasta de sesamo',
       'pasta de aceituna',
       'trigo sarraceno',
+      'harina de soja',
+      'harina de quinoa',
+      'harina de algarroba',
+      'harina de trigo sarraceno',
+      'fideo de maiz',
+      'fideo de soja',
+      'fideo de quinoa',
+      'pasta de maiz',
+      'pasta de arroz',
+      'prepizza sin tacc',
     ],
   },
   leche: {
@@ -133,6 +163,23 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'caseinato',
       'bechamel',
       'besamel',
+      'sardo',
+      'pategras',
+      'cuartirolo',
+      'fontina',
+      'port salut',
+      'tybo',
+      'cheddar',
+      'feta',
+      'burrata',
+      'brie',
+      'gruyere',
+      'paneer',
+      'chocolate blanco',
+      'kefir',
+      'flan',
+      'whey',
+      'helado de crema',
     ],
     except: [
       'leche de coco',
@@ -148,11 +195,41 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'manteca de cacahuete',
       'manteca de cacao',
       'manteca vegetal',
+      'manteca de coco',
+      'yogur de coco',
+      'yogur de soja',
+      'yogur de almendra',
+      'yogur vegano',
+      'leche de anacardo',
+      'leche de avellana',
+      'leche vegetal',
+      'crema de soja',
+      'crema de almendra',
+      'crema de anacardo',
+      'queso vegetal',
+      'manteca vegana',
+      'crema vegana',
+      'leche vegana',
     ],
   },
   huevo: {
-    terms: ['huevo', 'clara', 'yema', 'mayonesa', 'merengue', 'albumina', 'alioli'],
-    except: ['mayonesa vegana'],
+    terms: [
+      'huevo',
+      'clara',
+      'yema',
+      'mayonesa',
+      'merengue',
+      'albumina',
+      'alioli',
+      'tortilla de papa',
+      'omelette',
+      'salsa golf',
+      'pionono',
+      'panqueque',
+      'salsa holandesa',
+      'tiramisu',
+    ],
+    except: ['mayonesa vegana', 'huevo de lino'],
   },
   pescado: {
     terms: [
@@ -181,6 +258,18 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       // Worcestershire sauce is made with anchovies
       'salsa inglesa',
       'worcestershire',
+      'tilapia',
+      'surubi',
+      'pacu',
+      'boga',
+      'arenque',
+      'besugo',
+      'jurel',
+      'palometa',
+      'gatuzo',
+      'pescadilla',
+      'dashi',
+      'caviar',
     ],
   },
   crustaceos: {
@@ -214,10 +303,11 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'caracol',
       'chipiron',
       'navaja',
+      'cholga',
     ],
   },
   // "maníes" singularizes to "manie", so the plural is listed too.
-  mani: { terms: ['mani', 'manies', 'cacahuate', 'cacahuete', 'garrapiñada'] },
+  mani: { terms: ['mani', 'manies', 'cacahuate', 'cacahuete', 'garrapiñada', 'mantecol'] },
   frutos_secos: {
     terms: [
       'nuez',
@@ -234,14 +324,51 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'turron',
       'praline',
       'nougat',
+      'nutella',
+      'frangipane',
+      'castaña de para',
     ],
     except: ['nuez moscada'],
   },
-  soja: { terms: ['soja', 'soya', 'tofu', 'edamame', 'miso', 'tempeh', 'shoyu', 'tamari'] },
-  sesamo: { terms: ['sesamo', 'ajonjoli', 'tahini', 'tahina'] },
+  soja: {
+    terms: [
+      'soja',
+      'soya',
+      'tofu',
+      'edamame',
+      'miso',
+      'tempeh',
+      'shoyu',
+      'tamari',
+      'teriyaki',
+      'hoisin',
+    ],
+  },
+  sesamo: { terms: ['sesamo', 'ajonjoli', 'tahini', 'tahina', 'hummus', 'gomasio', 'zaatar'] },
   apio: { terms: ['apio'] },
-  mostaza: { terms: ['mostaza'] },
-  sulfitos: { terms: ['sulfito', 'metabisulfito', 'vino'] },
+  mostaza: { terms: ['mostaza', 'dijon'] },
+  sulfitos: {
+    terms: [
+      'sulfito',
+      'metabisulfito',
+      'vino',
+      'aceto balsamico',
+      'balsamico',
+      'vinagre',
+      'pasa de uva',
+      'pasa',
+      'orejon',
+      'jerez',
+      'sidra',
+      'champagne',
+      'champaña',
+      'espumante',
+      'vermut',
+      'vermouth',
+      'oporto',
+      'marsala',
+    ],
+  },
   altramuces: { terms: ['altramuz', 'lupino', 'lupin'] },
 }
 
@@ -258,30 +385,44 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
 }
 
 /**
- * Labels that declare the product free of the allergen ("Fideos sin TACC",
- * "galletitas sin gluten"): such an ingredient never counts as containing it.
- * Every "sin <term>" is free-from too ("chocolate sin leche").
+ * Labels that declare the whole product free of the allergen ("Fideos sin TACC",
+ * "galletitas sin gluten", "chocolate sin leche"): such an ingredient never
+ * counts as containing it. "sin <allergen>" is always one of them.
  */
 const FREE_FROM_EXTRA: Partial<Record<Allergen, string[]>> = {
   gluten: ['sin tacc', 'libre de gluten', 'apto celiaco', 'apto para celiaco'],
-  frutos_secos: ['sin frutos secos'],
+  leche: ['sin lacteo'],
+  frutos_secos: ['sin frutos secos', 'sin fruto seco'],
+}
+
+/** Free-from labels written with punctuation ("S/TACC", "sin T.A.C.C."), matched on the raw name. */
+const RAW_FREE_FROM: Partial<Record<Allergen, string[]>> = {
+  gluten: ['s tacc', 'sin t a c c', 's t a c c'],
 }
 
 interface NormalizedTerms {
   terms: string[]
   except: string[]
-  freeFrom: string[]
+  /** Labels that make the whole ingredient free of the allergen. */
+  productFree: string[]
+  /** "sin <term>" phrases that rule out only themselves ("budín sin harina con avena"). */
+  partialFree: string[]
 }
 
 const NORMALIZED: Record<Allergen, NormalizedTerms> = Object.fromEntries(
   ALLERGENS.map((a) => {
     const terms = ALLERGEN_TERMS[a].terms.map(norm)
+    const productFree = [
+      `sin ${norm(a.replace('_', ' '))}`,
+      ...(FREE_FROM_EXTRA[a] ?? []).map(norm),
+    ]
     return [
       a,
       {
         terms,
         except: (ALLERGEN_TERMS[a].except ?? []).map(norm),
-        freeFrom: [...terms.map((t) => `sin ${t}`), ...(FREE_FROM_EXTRA[a] ?? []).map(norm)],
+        productFree,
+        partialFree: terms.map((t) => `sin ${t}`).filter((q) => !productFree.includes(q)),
       },
     ]
   }),
@@ -345,7 +486,8 @@ const hasPhrase = (padded: string, phrase: string) =>
 /**
  * True when an ingredient contains the allergen. The ingredient is normalized
  * (case/accents/plurals/presentation); a free-from label ("sin TACC", "sin
- * leche") rules the allergen out; known false friends are cut out
+ * leche") rules the allergen out, while "sin <term>" ("sin harina") only removes
+ * itself, so other sources still count; known false friends are cut out
  * ("nuez moscada", "leche de coco", "manteca de maní"), and then any curated
  * term must appear as a whole word or phrase — so "panceta" is not "pan".
  * An allergen outside the enum (legacy free text) matches as its own term.
@@ -356,10 +498,12 @@ export function ingredientHasAllergen(ingredientName: string, allergen: string):
   const key = toAllergenKey(allergen)
   if (!key) return hasPhrase(` ${ing} `, norm(allergen))
 
-  const { terms, except, freeFrom } = NORMALIZED[key]
+  const { terms, except, productFree, partialFree } = NORMALIZED[key]
   let padded = ` ${ing} `
-  if (freeFrom.some((q) => hasPhrase(padded, q))) return false
   const raw = ` ${plainLower(ingredientName).replace(/[^a-z0-9ñ]+/g, ' ')} `
+  if (productFree.some((q) => hasPhrase(padded, q))) return false
+  if ((RAW_FREE_FROM[key] ?? []).some((q) => raw.includes(` ${q} `))) return false
+  for (const phrase of partialFree) padded = padded.split(` ${phrase} `).join('  ')
   if ((RAW_TERMS[key] ?? []).some((t) => raw.includes(` ${t} `))) return true
   for (const phrase of except) padded = padded.split(` ${phrase} `).join('  ')
   return terms.some((t) => hasPhrase(padded, t))
