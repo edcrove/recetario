@@ -119,6 +119,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'tirabuzon',
       'mostachol',
       'budin',
+      'crepe',
+      'waffle',
       'bizcocho de grasa',
       'rapidita',
       'cous cous',
@@ -131,6 +133,19 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'bizcocho',
       'factura',
       'churro',
+      'bollo',
+      'pascualina',
+      'disco de empanada',
+      'semolin',
+      'baguette',
+      'bizcochito',
+      'flautita',
+      'rosca',
+      'scon',
+      'waffle',
+      'crepe',
+      'pan dulce',
+      'galleton',
     ],
     except: [
       'harina de maiz',
@@ -159,6 +174,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'pasta de maiz',
       'pasta de arroz',
       'prepizza sin tacc',
+      'galleta de arroz',
     ],
   },
   leche: {
@@ -272,6 +288,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'milanesa',
       'lengua de gato',
       'salsa tartara',
+      'cesar',
       'bizcochuelo',
       'budin',
       'mayo',
@@ -424,6 +441,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'oporto',
       'marsala',
       'aceto',
+      'vermu',
     ],
   },
   altramuces: { terms: ['altramuz', 'lupino', 'lupin'] },
@@ -438,10 +456,11 @@ const norm = (s: string) => normalizeIngredientKey(s)
  */
 const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
   // "tostada" is also a cooking word that normalization strips
-  gluten: ['vainillas', 'tostada', 'tostadas', 'pan tostado'],
+  gluten: ['vainillas', 'tostada', 'tostadas', 'pan tostado', 'waffles', 'crepes', 'bollos'],
   frutos_secos: ['frutos secos', 'fruto seco'],
   // Ladyfingers ("vainillas") are made with egg; "vainilla" alone is the spice
-  huevo: ['vainillas'],
+  // "-es" plurals of loanwords lose the "e" when singularized ("crepes" → "crep")
+  huevo: ['vainillas', 'crepes', 'waffles'],
 }
 
 /**
