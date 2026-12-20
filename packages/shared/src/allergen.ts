@@ -113,6 +113,21 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'hojaldre',
       'tapa para pascualina',
       'tapa de pascualina',
+      'pancito',
+      'codito',
+      'moñito',
+      'tirabuzon',
+      'mostachol',
+      'budin',
+      'bizcocho de grasa',
+      'rapidita',
+      'cous cous',
+      'tortellini',
+      'lasagna',
+      'oblea',
+      'croissant',
+      'brownie',
+      'bay biscuit',
     ],
     except: [
       'harina de maiz',
@@ -189,6 +204,12 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'flan',
       'whey',
       'helado de crema',
+      'muzza',
+      'mozarella',
+      'muzarella',
+      'provoleta',
+      'gouda',
+      'casancrem',
     ],
     except: [
       'leche de coco',
@@ -239,6 +260,8 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'tiramisu',
       'milanesa',
       'lengua de gato',
+      'salsa tartara',
+      'mayo',
     ],
     except: ['mayonesa vegana', 'huevo de lino'],
   },
@@ -296,6 +319,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'cigala',
       'bogavante',
       'krill',
+      'fruto de mar',
     ],
   },
   moluscos: {
@@ -314,6 +338,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'caracol',
       'chipiron',
       'navaja',
+      'fruto de mar',
       'cholga',
     ],
   },
@@ -338,6 +363,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'nutella',
       'frangipane',
       'castaña de para',
+      'gianduia',
     ],
     except: ['nuez moscada'],
   },
@@ -355,7 +381,9 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'hoisin',
     ],
   },
-  sesamo: { terms: ['sesamo', 'ajonjoli', 'tahini', 'tahina', 'hummus', 'gomasio', 'zaatar'] },
+  sesamo: {
+    terms: ['sesamo', 'ajonjoli', 'tahini', 'tahina', 'hummus', 'gomasio', 'zaatar', 'za atar'],
+  },
   apio: { terms: ['apio'] },
   mostaza: { terms: ['mostaza', 'dijon'] },
   sulfitos: {
@@ -378,6 +406,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'vermouth',
       'oporto',
       'marsala',
+      'aceto',
     ],
   },
   altramuces: { terms: ['altramuz', 'lupino', 'lupin'] },
@@ -391,7 +420,8 @@ const norm = (s: string) => normalizeIngredientKey(s)
  * and "frutos secos" would become "fruto" (as "frutos rojos" becomes "fruto rojo").
  */
 const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
-  gluten: ['vainillas'],
+  // "tostada" is also a cooking word that normalization strips
+  gluten: ['vainillas', 'tostada', 'tostadas', 'pan tostado'],
   frutos_secos: ['frutos secos', 'fruto seco'],
 }
 
@@ -522,18 +552,42 @@ const hasPhrase = (padded: string, phrase: string) =>
  */
 export function ingredientHasAllergen(ingredientName: string, allergen: string): boolean {
   const ing = norm(ingredientName)
-  if (!ing || !allergen) return false
+  // A name made only of cooking words ("Tostadas") normalizes to nothing but
+  // can still be a product: only a truly empty name says no
+  if (!ingredientName.trim() || !allergen) return false
   const key = toAllergenKey(allergen)
   if (!key) return hasPhrase(` ${ing} `, norm(allergen))
   // "Harina o premezcla sin TACC", "Puré sin leche con manteca": a free-from
   // label only covers its own part of the line, so each alternative or
   // addition is checked on its own and any of them is enough to warn.
-  const parts = ingredientName.split(ALTERNATIVES).filter((p) => p.trim() !== '')
-  if (parts.length > 1) {
-    const base = headNoun(parts[0]!.split(FREE_FROM_START)[0]!)
-    return parts.some((p) => partHasAllergen(GENERIC_OPTION.test(p) ? base : p, key))
+  // Brackets just set an option apart: "Harina (o premezcla sin TACC)"
+  const line = ingredientName.replace(/[()[\]{}]/g, ' ').replace(/\só\s/gi, ' o ')
+  const pieces = line.split(SEPARATOR)
+  if (pieces.length === 1) return partHasAllergen(line, key)
+  // Odd indexes are the separators, even ones the parts
+  const first = pieces[0]!
+  const prefix = first.split(FREE_FROM_START)[0]!
+  const base = headNoun(prefix)
+  for (let i = 0; i < pieces.length; i += 2) {
+    const part = pieces[i]!
+    if (part.trim() === '') continue
+    if (i === 0) {
+      if (partHasAllergen(part, key)) return true
+      continue
+    }
+    const option = OPTION_SEPARATOR.test(pieces[i - 1]!)
+    const bare = part.replace(PUNCTUATION, ' ').trim()
+    if (option && GENERIC_OPTION.test(bare)) {
+      // "o comunes", "o los que tengas": the same product without the label
+      if (partHasAllergen(base, key) || partHasAllergen(prefix, key)) return true
+      continue
+    }
+    if (partHasAllergen(part, key)) return true
+    // "Leche vegetal o de vaca", "Pan sin TACC o lactal": an option that
+    // names no product is a kind of the first one
+    if (option && partHasAllergen(`${base} ${bare}`, key)) return true
   }
-  return partHasAllergen(ingredientName, key)
+  return false
 }
 
 /** Splits a line into the products it names: "x o y", "x con y", "x y y", "x, y". */
@@ -545,7 +599,12 @@ const ALTERNATIVES =
  * means the first product's head noun, without its variety or free-from label.
  */
 const GENERIC_OPTION =
-  /^\s*(?:los |las |el |la )?(?:comun(?:es)?|común|normal(?:es)?|otros?|otras?|tradicional(?:es)?|cl[aá]sic[oa]s?|de siempre)\s*$/i
+  /^\s*(?:los |las |el |la |lo )?(?:comun(?:es)?|común|normal(?:es)?|regular(?:es)?|otros?|otras?|cualquier otr[oa]|cualquiera|tradicional(?:es)?|cl[aá]sic[oa]s?|de siempre|que tengas|(?:los |las |lo )?que tengas|a elecci[oó]n)\s*$/i
+/** The same split, keeping the separators so options can be told from additions. */
+const SEPARATOR = new RegExp(`(${ALTERNATIVES.source})`, 'i')
+/** "x o y", "x u y", "x y/o y", "x / y": options rather than additions. */
+const OPTION_SEPARATOR = /^\s*(?:o|u|y\s*\/\s*o|\/)\s*$/i
+const PUNCTUATION = /[.,;:!?¡¿*"'´`]+/g
 const FREE_FROM_START = /\s(?:sin|s\/|libres? de|apt[oa]s? (?:para )?)\s*/i
 
 /** Leading amounts and measures ("200 g de", "2 tazas de", "un paquete de"). */
@@ -562,7 +621,11 @@ function headNoun(text: string): string {
 }
 
 function partHasAllergen(ingredientName: string, key: Allergen): boolean {
-  const ing = norm(ingredientName)
+  // "Manteca:", "Huevos!": punctuation must not hide a word
+  const ing = norm(ingredientName.replace(/[^\p{L}\p{N}\s/]+/gu, ' '))
+    .replace(/[^a-z0-9ñ ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
   const { terms, except, productFree, partialFree } = NORMALIZED[key]
   let padded = ` ${ing} `
   const raw = ` ${plainLower(ingredientName).replace(/[^a-z0-9ñ]+/g, ' ')} `

@@ -451,3 +451,50 @@ describe('allergen table: y/o, slashes and "or the usual kind"', () => {
     expect(ingredientHasAllergen(ingredient, allergen)).toBe(expected)
   })
 })
+
+// Verification round 4 (2026-12-20): brackets, punctuation, options that name
+// only a kind of the first product, and everyday words
+const ROUND4: Array<[string, (typeof ALLERGENS)[number], boolean]> = [
+  ['2 cdas de aceite (o manteca)', 'leche', true],
+  ['Agua (o leche)', 'leche', true],
+  ['Manteca:', 'leche', true],
+  ['Sal (o salsa de soja)', 'soja', true],
+  ['Harina de arroz (o de trigo)', 'gluten', true],
+  ['Harina*', 'gluten', true],
+  ['Huevos!', 'huevo', true],
+  ['Harina 0000 (o premezcla sin TACC para celíacos)', 'gluten', true],
+  ['Pan rallado (o rebozador sin TACC para celíacos)', 'gluten', true],
+  ['Harina 0000 ó premezcla sin TACC', 'gluten', true],
+  ['Fideos sin TACC (o comunes)', 'gluten', true],
+  ['Leche vegetal o de vaca', 'leche', true],
+  ['Yogur de coco o natural', 'leche', true],
+  ['Pan de molde s/TACC o lactal común', 'gluten', true],
+  ['Pan sin TACC o integral', 'gluten', true],
+  ['Galletitas sin TACC o de agua', 'gluten', true],
+  ['Fideos de arroz o integrales', 'gluten', true],
+  ['Leche de almendras o entera', 'leche', true],
+  ['Tapas de empanada sin TACC o comunes', 'gluten', true],
+  ['Salsa de soja sin TACC o común', 'gluten', true],
+  ['Fideos sin TACC, o los que tengas', 'gluten', true],
+  ['Frutos de mar', 'crustaceos', true],
+  ['Frutos de mar', 'moluscos', true],
+  ['Tostadas', 'gluten', true],
+  ['Coditos', 'gluten', true],
+  ['Muzza', 'leche', true],
+  ['Provoleta', 'leche', true],
+  ['Salsa tártara', 'huevo', true],
+  ["Za'atar", 'sesamo', true],
+  ['Aceto', 'sulfitos', true],
+  ['Budín de limón', 'gluten', true],
+  // Additions keep their labels: these stay free
+  ['Fideos (sin TACC)', 'gluten', false],
+  ['Fideos sin TACC y salsa de tomate', 'gluten', false],
+  ['Pan sin TACC con semillas', 'gluten', false],
+  ['Chocolate amargo (sin leche)', 'leche', false],
+]
+
+describe('allergen table: round 4 lines', () => {
+  it.each(ROUND4)('"%s" / %s → %s', (ingredient, allergen, expected) => {
+    expect(ingredientHasAllergen(ingredient, allergen)).toBe(expected)
+  })
+})
