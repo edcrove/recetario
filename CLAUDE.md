@@ -138,8 +138,10 @@ Working rules:
    Use `/* v8 ignore … */` (vitest) or `/* istanbul ignore … */` (E2E/nyc) at the exact
    site, with a one-line justification, so measured coverage reflects 100% of what is
    genuinely reachable. Prefer this over lowering a threshold. Vitest 4 only supports
-   `/* v8 ignore next */` and `/* v8 ignore start */ … /* v8 ignore stop */` — never `next N`,
-   and always close a `start`.
+   `/* v8 ignore next */` and `/* v8 ignore start */ … /* v8 ignore stop */` — never `next N`.
+   In `packages/api` write `/* v8 ignore next -- @preserve */` with the reason on a `//` line above:
+   esbuild drops other comments, and a hint with free text after `--` is ignored silently.
+   Always close a `start`.
 3. **Floors only ratchet up.** Never lower a threshold to make CI pass — write the tests
    (or add a justified source-level exclusion) instead. Raise a floor once a gap is
    permanently closed to lock the gain in.

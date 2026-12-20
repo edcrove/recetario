@@ -129,7 +129,7 @@ suggestionsRoute.openapi(route, async (c) => {
   const ingredientsById = new Map(recipes.map((r) => [r.id, r.ingredients]))
   const withConflicts = ranked.map((r) => ({
     ...r,
-    conflicts: tableConflicts(ingredientsById.get(r.id) ?? [], eaters),
+    conflicts: tableConflicts(ingredientsById.get(r.id)!, eaters),
   }))
   // A dish someone at the table can't eat goes last, keeping the ranking otherwise
   const safe = withConflicts.filter((r) => r.conflicts.length === 0)

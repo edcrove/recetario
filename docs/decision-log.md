@@ -27,6 +27,18 @@ query-string`), whose fixes are a major version away (`zod` 4, `decode-uri-compo
 - **Where it lives**: root `package.json`, the four `package.json` files with `vite`.
 - **Status**: revisit on the next Expo SDK upgrade; drop the ignores when `@expo/cli` moves to zod 4.
 
+### D-2026-12-20-2 · API integration suite gates merges
+
+- **Decision**: the coverage job's "API integration tests + coverage (real DB)" step has no
+  `continue-on-error`; integration failures or a coverage gap fail the CI Gate. Ignore hints in
+  `packages/api` use `/* v8 ignore next -- @preserve */` with the reason on a `//` line above.
+- **Why**: the step had been non-blocking, and 16 hints written as `/* v8 ignore next -- why */`
+  were silently dropped (esbuild strips them), so the suite could never reach its 100% floor.
+  Shopping-list checks now resolve newest-first in SQL, which makes "last housemate wins"
+  deterministic and testable.
+- **Where it lives**: `.github/workflows/ci.yml`, `packages/api/src/**`, `CLAUDE.md`.
+- **Status**: active.
+
 ## 2026-10-03 — Security workflow
 
 ### D-2026-10-05-1 · Household diners: allergies and diets everyone in the household sees

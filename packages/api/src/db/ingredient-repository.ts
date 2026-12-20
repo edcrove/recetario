@@ -59,6 +59,8 @@ export class IngredientRepository {
     const synonyms = new Map<string, string>()
     for (const s of syn) {
       const canonicalNorm = normByCanonicalId.get(s.canonicalId)
+      // The FK guarantees the canonical exists; the check only satisfies the Map type
+      /* v8 ignore next -- @preserve */
       if (canonicalNorm) synonyms.set(s.synonym, canonicalNorm)
     }
     return { synonyms, canonicals, displayByKey, familyByKey }

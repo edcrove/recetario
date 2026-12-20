@@ -124,6 +124,15 @@ describe.skipIf(skip).sequential('Household diners', () => {
     })
     expect((await put({ allergens: ['pescadoo'] })).status).toBe(400)
     await put({ name: 'Sofi' })
+    // A diner that isn't there is 404 whether or not the body changes anything
+    const ghost = (body: unknown) =>
+      app.request(`/v1/households/${householdId}/diners/00000000-0000-4000-8000-000000000000`, {
+        method: 'PUT',
+        headers: auth(partner),
+        body: JSON.stringify(body),
+      })
+    expect((await ghost({})).status).toBe(404)
+    expect((await ghost({ name: 'Nadie' })).status).toBe(404)
   })
 
   it('a diner from another household cannot be touched through this one', async () => {
