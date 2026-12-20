@@ -50,6 +50,19 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> = {
   gluten: {
     terms: [
+      'rebozada',
+      'agnolotti',
+      'agnoloti',
+      'panzotti',
+      'tortelettis',
+      'capeletini',
+      'miñon',
+      'mignon',
+      'tortita negra',
+      'masita seca',
+      'medallon de pescado',
+      'salsa de soya',
+      'buñuelo',
       'conito',
       'macarron',
       'fettuccine',
@@ -199,6 +212,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'galleton',
     ],
     except: [
+      'pasta de curry',
       'harina de maiz',
       'harina de arroz',
       'harina de almendra',
@@ -230,6 +244,14 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   leche: {
     terms: [
+      'pure de papa instantaneo',
+      'caesar',
+      'croissant',
+      'cobertura de chocolate',
+      'chocolate cobertura',
+      'baño de reposteria',
+      'pure instantaneo',
+      'postrecito',
       'lemon pie',
       'postre de chocolate',
       'pecorino',
@@ -330,6 +352,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'dambo',
     ],
     except: [
+      'para pizza',
       'mantequilla de mani',
       'masa de pizza',
       'prepizza',
@@ -365,6 +388,11 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   huevo: {
     terms: [
+      'bizcocho de vainilla',
+      'caesar',
+      'buñuelo',
+      'a la romana',
+      'rosca de pascua',
       'hellmann',
       'hellmanns',
       'brioche',
@@ -484,6 +512,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   moluscos: {
     terms: [
+      'pulpito',
       'paella',
       'molusco',
       'marisco',
@@ -519,6 +548,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   frutos_secos: {
     terms: [
+      'dukkah',
       'baklava',
       'amaretti',
       'amaretto',
@@ -541,7 +571,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
       'castaña de para',
       'gianduia',
     ],
-    except: ['nuez moscada'],
+    except: ['turron de mani', 'nuez moscada'],
   },
   soja: {
     terms: [
@@ -560,6 +590,7 @@ const ALLERGEN_TERMS: Record<Allergen, { terms: string[]; except?: string[] }> =
   },
   sesamo: {
     terms: [
+      'dukkah',
       'baba ganoush',
       'halva',
       'halvah',
@@ -625,6 +656,15 @@ const RAW_TERMS: Partial<Record<Allergen, string[]>> = {
     'bollos',
   ],
   frutos_secos: ['frutos secos', 'fruto seco'],
+  // "seco" is a cooking word normalization strips: dried fruit is matched raw
+  sulfitos: [
+    'duraznos secos',
+    'durazno seco',
+    'damascos secos',
+    'damasco seco',
+    'ciruelas secas',
+    'ciruela seca',
+  ],
   // Ladyfingers ("vainillas") are made with egg; "vainilla" alone is the spice
   // "-es" plurals of loanwords lose the "e" when singularized ("crepes" → "crep")
   huevo: ['vainillas', 'crepes', 'waffles'],
@@ -845,7 +885,7 @@ const FREE_FROM_START = /\s(?:sin|s\/|libres? de|apt[oa]s? (?:para )?)\s*/i
 
 /** Leading amounts and measures ("200 g de", "2 tazas de", "un paquete de"). */
 const MEASURE =
-  /^(?:\d+(?:[.,/]\d+)?|½|¼|¾|un|una|unos|unas|medio|media|g|gr|grs|gramos?|kg|kilos?|ml|cc|l|litros?|tazas?|cdas?|cditas?|cdtas?|cucharadas?|cucharaditas?|pizcas?|puñados?|paquetes?|latas?|frascos?|sobres?|potes?|unidades?|c\/n|de|del)$/i
+  /^(?:\d+(?:[.,/]\d+)?|½|¼|¾|un|una|unos|unas|medio|media|g|gr|grs|gramos?|kg|kilos?|ml|cc|l|litros?|tazas?|cdas?|cditas?|cdtas?|cucharadas?|cucharaditas?|pizcas?|puñados?|paquetes?|latas?|frascos?|sobres?|potes?|unidades?|c\/n|de|del|rebanadas?|fetas?|porci[oó]n(?:es)?)$/i
 
 /**
  * Spanish puts the product first once the amount is set aside:
@@ -867,10 +907,13 @@ const KEEP_DE = /^(?:tapas?|masas?|salsas?|pastas?|pan(?:es)?)$/i
  * "Tostadas" the bread, not "almendras tostadas" the method: only a line that
  * starts with it (after the amount) names the product.
  */
-const TOAST = /^\s*(?:[\d½¼¾.,/]+\s*(?:u|unidades?)?\s*)?tostadas?\b(?!\s+de\s+arroz)/i
+function isToast(line: string): boolean {
+  const text = plainLower(line)
+  return /^tostadas?$/.test(headNoun(text)) && !/tostadas?\s+de\s+arroz/.test(text)
+}
 
 function partHasAllergen(ingredientName: string, key: Allergen): boolean {
-  if (key === 'gluten' && TOAST.test(plainLower(ingredientName))) return true
+  if (key === 'gluten' && isToast(ingredientName)) return true
   // "Manteca:", "Huevos!": punctuation must not hide a word
   const ing = norm(ingredientName.replace(/[^\p{L}\p{N}\s/]+/gu, ' '))
     .replace(/[^a-z0-9ñ ]+/g, ' ')
