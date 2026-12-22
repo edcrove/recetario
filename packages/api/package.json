@@ -30,6 +30,7 @@
     "hono": "^4.13.23",
     "jose": "^6.2.19",
     "postgres": "^3.4.10",
+    "undici": "^7.30.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -40,6 +41,7 @@
     "testcontainers": "^12.2.2",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0",
+    "vite": "^7.3.8",
     "vitest": "^4.1.12"
   }
 }

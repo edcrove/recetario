@@ -18,11 +18,15 @@
     "coverage:e2e-report": "nyc report --reporter=lcov --reporter=html --reporter=text"
   },
   "dependencies": {
+    "@expo-google-fonts/fraunces": "^0.4.3",
     "@expo/metro-runtime": "^56.0.21",
     "@recetario/shared": "workspace:*",
+    "@tanstack/query-sync-storage-persister": "^5.108.4",
     "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query-persist-client": "^5.108.4",
     "expo": "~56.0.24",
     "expo-clipboard": "~56.0.4",
+    "expo-font": "~56.0.7",
     "expo-keep-awake": "~56.0.3",
     "expo-router": "~56.2.22",
     "expo-secure-store": "~56.0.4",
@@ -55,6 +59,7 @@
     "jsdom": "^29.1.1",
     "nyc": "^18.0.0",
     "typescript": "^5.7.0",
+    "vite": "^7.3.8",
     "vitest": "^4.1.12"
   }
 }

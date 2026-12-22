@@ -11,6 +11,9 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../src/api/client'
+import { ErrorState } from '../../src/components/ErrorState'
+import { RecipeCover } from '../../src/components/RecipeCover'
+import { loadErrorInfo } from '../../src/utils/loadError'
 import { displayIngredient } from '../../src/utils/displayIngredient'
 import type { DisplayMode } from '../../src/utils/displayIngredient'
 import { roundNutrition, scaleNutrition } from '../../src/utils/nutritionDisplay'
@@ -58,6 +61,8 @@ export default function RecipeDetailScreen() {
     data: recipe,
     isLoading,
     error,
+    isLoadingError,
+    refetch,
   } = useQuery({
     queryKey: ['recipe', id],
     queryFn: () => api.recipes.get(id),
@@ -115,232 +120,254 @@ export default function RecipeDetailScreen() {
         <ActivityIndicator size="large" />
       </View>
     )
-  if (error || !recipe)
+  if (isLoadingError || !recipe) {
+    const info = loadErrorInfo(error ?? new Error('API 404'), 'la receta')
     return (
-      <View style={s.center}>
-        <Text style={s.error}>Receta no encontrada</Text>
-      </View>
+      <ErrorState
+        message={info.message}
+        onRetry={info.canRetry ? () => void refetch() : undefined}
+        onHome={() => router.replace('/')}
+      />
     )
+  }
 
   const base = recipe.servings
   const current = targetServings ?? base
 
+  const startCooking = () => router.push(`/recipe/${id}/cook?servings=${current}&mode=${mode}`)
+
   return (
-    <ScrollView style={s.container} contentContainerStyle={s.content}>
-      {saved === '1' && (
-        <View testID="recipe-saved-banner" style={s.savedBanner}>
-          <Text style={s.savedBannerText}>✓ Receta guardada</Text>
+    <View style={s.screen}>
+      <ScrollView style={s.container} contentContainerStyle={s.content}>
+        {saved === '1' && (
+          <View testID="recipe-saved-banner" style={s.savedBanner}>
+            <Text style={s.savedBannerText}>✓ Receta guardada</Text>
+          </View>
+        )}
+        <RecipeCover recipe={recipe} variant="hero" />
+        <View style={s.header}>
+          <Text style={s.title}>{recipe.title}</Text>
+          {!isForeignRecipe(recipe.ownerId, userId) && (
+            <View style={s.ownerActions}>
+              <TouchableOpacity
+                testID="recipe-edit"
+                accessibilityRole="button"
+                style={s.ownerActionBtn}
+                onPress={() => router.push(`/recipe/${id}/edit`)}
+              >
+                <Text style={s.editLink}>Editar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="recipe-delete"
+                accessibilityRole="button"
+                style={s.ownerActionBtn}
+                disabled={deleteMutation.isPending}
+                onPress={() => void confirmDelete()}
+              >
+                <Text style={s.deleteLink}>Eliminar</Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
-      )}
-      <View style={s.header}>
-        <Text style={s.title}>{recipe.title}</Text>
-        {!isForeignRecipe(recipe.ownerId, userId) && (
-          <View style={s.ownerActions}>
-            <TouchableOpacity onPress={() => router.push(`/recipe/${id}/edit`)}>
-              <Text style={s.editLink}>Editar</Text>
-            </TouchableOpacity>
+        <Text style={s.meta}>
+          {recipe.category}
+          {recipe.totalTimeMin ? ` · ${recipe.totalTimeMin} min` : ''}
+        </Text>
+
+        {recipe.source?.url && isHttpUrl(recipe.source.url) ? (
+          <TouchableOpacity
+            testID="recipe-source"
+            onPress={() => void Linking.openURL(recipe.source!.url!)}
+          >
+            <Text style={s.sourceLink}>Fuente: {sourceHost(recipe.source.url)}</Text>
+          </TouchableOpacity>
+        ) : null}
+
+        {/* Allergen warning */}
+        {recipe.forkedFromId && (
+          <View testID="fork-provenance" style={s.forkChip}>
+            <Text style={s.forkChipText}>
+              🍴 Copiada de {forkSourceTitle ?? 'la biblioteca'} — tus cambios no afectan la
+              original.
+            </Text>
+          </View>
+        )}
+
+        <AllergenWarning recipe={recipe} />
+
+        <SaveToCollection recipeId={id} />
+
+        {/* Tab bar */}
+        <View style={s.tabBar}>
+          {(['recipe', 'history'] as const).map((t) => (
             <TouchableOpacity
-              testID="recipe-delete"
-              accessibilityRole="button"
-              disabled={deleteMutation.isPending}
-              onPress={() => void confirmDelete()}
+              key={t}
+              testID={`recipe-tab-${t}`}
+              style={[s.tabBtn, detailTab === t && s.tabBtnActive]}
+              onPress={() => setDetailTab(t)}
             >
-              <Text style={s.deleteLink}>Eliminar</Text>
+              <Text style={[s.tabBtnText, detailTab === t && s.tabBtnTextActive]}>
+                {t === 'recipe'
+                  ? 'Receta'
+                  : `Historial${sessions.length > 0 ? ` (${sessions.length})` : ''}`}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {detailTab === 'history' && (
+          <View>
+            {sessionsError ? (
+              // Not "never cooked": that would be wrong when the load just failed
+              <TouchableOpacity testID="history-retry" onPress={() => void refetchSessions()}>
+                <Text style={s.emptyHistory}>
+                  No se pudo cargar el historial. Tocá para reintentar.
+                </Text>
+              </TouchableOpacity>
+            ) : sessions.length === 0 ? (
+              <Text style={s.emptyHistory}>Todavía no cocinaste esta receta.</Text>
+            ) : (
+              sessions.map((session) => (
+                <View key={session.id} style={s.sessionRow}>
+                  <View style={s.sessionLeft}>
+                    <Text style={s.sessionDate}>
+                      {new Date(session.cookedAt).toLocaleDateString('es-AR', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </Text>
+                    {session.notes ? <Text style={s.sessionNote}>{session.notes}</Text> : null}
+                  </View>
+                  <StarRating rating={session.rating} />
+                </View>
+              ))
+            )}
+          </View>
+        )}
+
+        {/* Servings stepper (scales the recipe; meaningless on the history tab) */}
+        {detailTab === 'recipe' && (
+          <View style={s.row}>
+            <Text style={s.label}>Porciones:</Text>
+            <TouchableOpacity
+              testID="servings-minus"
+              style={s.btn}
+              onPress={() => setTargetServings(Math.max(1, current - 1))}
+            >
+              <Text style={s.btnText}>−</Text>
+            </TouchableOpacity>
+            <Text style={s.servings}>{current}</Text>
+            <TouchableOpacity
+              testID="servings-plus"
+              style={s.btn}
+              onPress={() => setTargetServings(current + 1)}
+            >
+              <Text style={s.btnText}>+</Text>
             </TouchableOpacity>
           </View>
         )}
-      </View>
-      <Text style={s.meta}>
-        {recipe.category}
-        {recipe.totalTimeMin ? ` · ${recipe.totalTimeMin} min` : ''}
-      </Text>
 
-      {recipe.source?.url && isHttpUrl(recipe.source.url) ? (
-        <TouchableOpacity
-          testID="recipe-source"
-          onPress={() => void Linking.openURL(recipe.source!.url!)}
-        >
-          <Text style={s.sourceLink}>Fuente: {sourceHost(recipe.source.url)}</Text>
-        </TouchableOpacity>
-      ) : null}
+        {detailTab === 'recipe' && (
+          <>
+            {/* Unit toggle */}
+            <View style={s.row}>
+              {(['cooking', 'metric', 'imperial'] as DisplayMode[]).map((m) => (
+                <TouchableOpacity
+                  key={m}
+                  style={[s.toggle, mode === m && s.toggleActive]}
+                  onPress={() => setMode(m)}
+                >
+                  <Text style={[s.toggleText, mode === m && s.toggleTextActive]}>
+                    {m === 'cooking' ? 'Cocina' : m === 'metric' ? 'Métrico' : 'Imperial'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
 
-      {/* Allergen warning */}
-      {recipe.forkedFromId && (
-        <View testID="fork-provenance" style={s.forkChip}>
-          <Text style={s.forkChipText}>
-            🍴 Copiada de {forkSourceTitle ?? 'la biblioteca'} — tus cambios no afectan la original.
-          </Text>
-        </View>
-      )}
-
-      <AllergenWarning recipe={recipe} />
-
-      <SaveToCollection recipeId={id} />
-
-      {/* Tab bar */}
-      <View style={s.tabBar}>
-        {(['recipe', 'history'] as const).map((t) => (
-          <TouchableOpacity
-            key={t}
-            testID={`recipe-tab-${t}`}
-            style={[s.tabBtn, detailTab === t && s.tabBtnActive]}
-            onPress={() => setDetailTab(t)}
-          >
-            <Text style={[s.tabBtnText, detailTab === t && s.tabBtnTextActive]}>
-              {t === 'recipe'
-                ? 'Receta'
-                : `Historial${sessions.length > 0 ? ` (${sessions.length})` : ''}`}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {detailTab === 'history' && (
-        <View>
-          {sessionsError ? (
-            // Not "never cooked": that would be wrong when the load just failed
-            <TouchableOpacity testID="history-retry" onPress={() => void refetchSessions()}>
-              <Text style={s.emptyHistory}>
-                No se pudo cargar el historial. Tocá para reintentar.
+            {/* Ingredients */}
+            <Text style={s.sectionTitle}>Ingredientes</Text>
+            {recipe.ingredients.map((ing, i) => (
+              <Text key={i} style={s.ingredient}>
+                • {displayIngredient(ing, base, current, mode)}
               </Text>
-            </TouchableOpacity>
-          ) : sessions.length === 0 ? (
-            <Text style={s.emptyHistory}>Todavía no cocinaste esta receta.</Text>
-          ) : (
-            sessions.map((session) => (
-              <View key={session.id} style={s.sessionRow}>
-                <View style={s.sessionLeft}>
-                  <Text style={s.sessionDate}>
-                    {new Date(session.cookedAt).toLocaleDateString('es-AR', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </Text>
-                  {session.notes ? <Text style={s.sessionNote}>{session.notes}</Text> : null}
-                </View>
-                <StarRating rating={session.rating} />
-              </View>
-            ))
-          )}
-        </View>
-      )}
-
-      {/* Servings stepper (scales the recipe; meaningless on the history tab) */}
-      {detailTab === 'recipe' && (
-        <View style={s.row}>
-          <Text style={s.label}>Porciones:</Text>
-          <TouchableOpacity
-            testID="servings-minus"
-            style={s.btn}
-            onPress={() => setTargetServings(Math.max(1, current - 1))}
-          >
-            <Text style={s.btnText}>−</Text>
-          </TouchableOpacity>
-          <Text style={s.servings}>{current}</Text>
-          <TouchableOpacity
-            testID="servings-plus"
-            style={s.btn}
-            onPress={() => setTargetServings(current + 1)}
-          >
-            <Text style={s.btnText}>+</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {detailTab === 'recipe' && (
-        <>
-          {/* Unit toggle */}
-          <View style={s.row}>
-            {(['cooking', 'metric', 'imperial'] as DisplayMode[]).map((m) => (
-              <TouchableOpacity
-                key={m}
-                style={[s.toggle, mode === m && s.toggleActive]}
-                onPress={() => setMode(m)}
-              >
-                <Text style={[s.toggleText, mode === m && s.toggleTextActive]}>
-                  {m === 'cooking' ? 'Cocina' : m === 'metric' ? 'Métrico' : 'Imperial'}
-                </Text>
-              </TouchableOpacity>
             ))}
-          </View>
 
-          {/* Ingredients */}
-          <Text style={s.sectionTitle}>Ingredientes</Text>
-          {recipe.ingredients.map((ing, i) => (
-            <Text key={i} style={s.ingredient}>
-              • {displayIngredient(ing, base, current, mode)}
-            </Text>
-          ))}
+            {/* Nutrition */}
+            {recipe.nutrition && (
+              <>
+                <NutritionBar label="Nutrición por porción" {...roundNutrition(recipe.nutrition)} />
+                <NutritionBar
+                  label="Nutrición por cantidad de porciones"
+                  {...roundNutrition(scaleNutrition(recipe.nutrition, current))}
+                />
+              </>
+            )}
 
-          {/* Nutrition */}
-          {recipe.nutrition && (
-            <>
-              <NutritionBar label="Nutrición por porción" {...roundNutrition(recipe.nutrition)} />
-              <NutritionBar
-                label="Nutrición por cantidad de porciones"
-                {...roundNutrition(scaleNutrition(recipe.nutrition, current))}
-              />
-            </>
-          )}
-
-          {/* Steps */}
-          {recipe.steps.length > 0 && (
-            <>
-              <View style={s.sectionHeader}>
-                <Text style={s.sectionTitle}>Preparación</Text>
-                <TouchableOpacity
-                  testID="recipe-detail-cook"
-                  style={s.cookBtn}
-                  onPress={() => router.push(`/recipe/${id}/cook?servings=${current}&mode=${mode}`)}
-                >
-                  <Text style={s.cookBtnText}>Iniciar cocina</Text>
-                </TouchableOpacity>
-              </View>
-              {recipe.steps.map((step, i) => (
-                <View key={i} style={s.step}>
-                  <Text style={s.stepNum}>{i + 1}</Text>
-                  <Text style={s.stepText}>{step.text}</Text>
+            {/* Steps */}
+            {recipe.steps.length > 0 && (
+              <>
+                <View style={s.sectionHeader}>
+                  <Text style={s.sectionTitle}>Preparación</Text>
                 </View>
-              ))}
-            </>
-          )}
+                {recipe.steps.map((step, i) => (
+                  <View key={i} style={s.step}>
+                    <Text style={s.stepNum}>{i + 1}</Text>
+                    <Text style={s.stepText}>{step.text}</Text>
+                  </View>
+                ))}
+              </>
+            )}
 
-          {recipe.notes && (
-            <>
-              <Text style={s.sectionTitle}>Notas</Text>
-              <Text style={s.notes}>{recipe.notes}</Text>
-            </>
-          )}
+            {recipe.notes && (
+              <>
+                <Text style={s.sectionTitle}>Notas</Text>
+                <Text style={s.notes}>{recipe.notes}</Text>
+              </>
+            )}
 
-          {relations.length > 0 && (
-            <>
-              <Text style={s.sectionTitle}>Te puede gustar</Text>
-              {relations.slice(0, 4).map((rel) => (
-                <TouchableOpacity
-                  key={`${rel.toId}-${rel.relationType}`}
-                  testID={`recipe-related-${rel.toId}`}
-                  style={s.relatedRow}
-                  onPress={() => router.push(`/recipe/${rel.toId}`)}
-                >
-                  <Text style={s.relatedLabel}>
-                    {rel.relationType === 'variation'
-                      ? 'Variación'
-                      : rel.relationType === 'similar'
-                        ? 'Similar'
-                        : 'Inspiración'}
-                  </Text>
-                  <Text style={s.relatedTitle} numberOfLines={1}>
-                    {rel.toTitle}
-                  </Text>
-                  <Text style={s.chevron}>›</Text>
-                </TouchableOpacity>
-              ))}
-            </>
-          )}
-        </>
+            {relations.length > 0 && (
+              <>
+                <Text style={s.sectionTitle}>Te puede gustar</Text>
+                {relations.slice(0, 4).map((rel) => (
+                  <TouchableOpacity
+                    key={`${rel.toId}-${rel.relationType}`}
+                    testID={`recipe-related-${rel.toId}`}
+                    style={s.relatedRow}
+                    onPress={() => router.push(`/recipe/${rel.toId}`)}
+                  >
+                    <Text style={s.relatedLabel}>
+                      {rel.relationType === 'variation'
+                        ? 'Variación'
+                        : rel.relationType === 'similar'
+                          ? 'Similar'
+                          : 'Inspiración'}
+                    </Text>
+                    <Text style={s.relatedTitle} numberOfLines={1}>
+                      {rel.toTitle}
+                    </Text>
+                    <Text style={s.chevron}>›</Text>
+                  </TouchableOpacity>
+                ))}
+              </>
+            )}
+          </>
+        )}
+      </ScrollView>
+      {/* Always in reach: cooking is the main thing to do with a recipe (Auditar 2026-10-05) */}
+      {recipe.steps.length > 0 && (
+        <View style={s.cookBar}>
+          <TouchableOpacity
+            testID="recipe-detail-cook"
+            accessibilityRole="button"
+            style={s.cookBarBtn}
+            onPress={startCooking}
+          >
+            <Text style={s.cookBarText}>🍳 Cocinar ({current} porc.)</Text>
+          </TouchableOpacity>
+        </View>
       )}
-    </ScrollView>
+    </View>
   )
 }
 
@@ -348,6 +375,7 @@ const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     ownerActions: { flexDirection: 'row', gap: 16, alignItems: 'center' },
     deleteLink: { color: c.danger, fontSize: 15, fontWeight: '600' },
+    ownerActionBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 6 },
     savedBanner: {
       backgroundColor: c.sand,
       borderRadius: 8,
@@ -364,8 +392,23 @@ const makeStyles = (c: ThemeColors) =>
       marginBottom: 10,
     },
     forkChipText: { color: c.sage, fontSize: 12.5, fontWeight: '600' },
+    screen: { flex: 1, backgroundColor: c.surface },
     container: { flex: 1, backgroundColor: c.surface },
-    content: { padding: 16 },
+    content: { padding: 16, paddingBottom: 24 },
+    cookBar: {
+      padding: 12,
+      borderTopWidth: 1,
+      borderTopColor: c.line,
+      backgroundColor: c.surface,
+    },
+    cookBarBtn: {
+      minHeight: 48,
+      borderRadius: 10,
+      backgroundColor: c.terracotta,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cookBarText: { color: c.terracottaInk, fontWeight: '700', fontSize: 16 },
     center: { flex: 1, backgroundColor: c.paper, justifyContent: 'center', alignItems: 'center' },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
     title: {
@@ -455,13 +498,6 @@ const makeStyles = (c: ThemeColors) =>
     sessionLeft: { flex: 1, marginRight: 12 },
     sessionDate: { fontSize: 14, fontWeight: '600', color: c.ink },
     sessionNote: { fontSize: 13, color: c.inkSoft, marginTop: 2 },
-    cookBtn: {
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      backgroundColor: c.sage,
-      borderRadius: 8,
-    },
-    cookBtnText: { color: c.surface, fontWeight: '600', fontSize: 13 },
     ingredient: { fontSize: 15, marginBottom: 4, paddingLeft: 4, color: c.ink },
     step: { flexDirection: 'row', marginBottom: 12, gap: 8 },
     stepNum: { fontWeight: 'bold', color: c.terracotta, width: 24 },

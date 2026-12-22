@@ -62,6 +62,7 @@ export const authMiddleware = createMiddleware(async (c: Context, next: Next) =>
         return c.json({ error: 'Session expired, please sign in again' }, 401)
       }
       c.set('ownerId', jwtPayload.sub)
+      c.set('authKind', 'session')
       await next()
       return
     }
@@ -77,6 +78,7 @@ export const authMiddleware = createMiddleware(async (c: Context, next: Next) =>
     if (apiKey) {
       touchApiKey(apiKey.id, apiKey.lastUsedAt)
       c.set('ownerId', apiKey.ownerId)
+      c.set('authKind', 'apiKey')
       await next()
       return
     }
@@ -87,6 +89,7 @@ export const authMiddleware = createMiddleware(async (c: Context, next: Next) =>
     const envKey = process.env['DEV_API_KEY']
     if (envKey && token === envKey) {
       c.set('ownerId', 'dev')
+      c.set('authKind', 'dev')
       await next()
       return
     }

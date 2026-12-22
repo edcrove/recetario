@@ -142,4 +142,46 @@ describe.skipIf(skip).sequential('Ingredient suggestions integration', () => {
     })
     expect(res.status).toBe(400)
   })
+
+  it('a diner allergic to an ingredient pushes the dish last and is named', async () => {
+    const hh = (await (
+      await app.request('/v1/households', {
+        method: 'POST',
+        headers: auth(user.token),
+        body: JSON.stringify({ name: 'Casa' }),
+      })
+    ).json()) as { id: string }
+    await app.request(`/v1/households/${hh.id}/diners`, {
+      method: 'POST',
+      headers: auth(user.token),
+      body: JSON.stringify({ name: 'Sofi', allergens: ['huevo'] }),
+    })
+    const eggs = (await (
+      await app.request('/v1/recipes', {
+        method: 'POST',
+        headers: auth(user.token),
+        body: JSON.stringify({
+          title: 'Pollo rebozado con huevo',
+          servings: 1,
+          category: 'Cena',
+          ingredients: [
+            { name: 'Pollo', quantity: 1, unit: 'unit' },
+            { name: 'Huevo', quantity: 1, unit: 'unit' },
+          ],
+          steps: [{ text: 'Cocinar.' }],
+        }),
+      })
+    ).json()) as { id: string }
+    const res = await app.request('/v1/suggestions/from-ingredients', {
+      method: 'POST',
+      headers: auth(user.token),
+      body: JSON.stringify({ ingredients: ['pollo', 'huevo'] }),
+    })
+    const list = (await res.json()) as (Suggestion & { conflicts: unknown[] })[]
+    expect(list.at(-1)!.id).toBe(eggs.id)
+    expect(list.at(-1)!.conflicts).toEqual([
+      { restriction: 'huevo', kind: 'allergen', who: ['Sofi'] },
+    ])
+    expect(list.find((r) => r.id === fullId)!.conflicts).toEqual([])
+  })
 })

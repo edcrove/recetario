@@ -8,7 +8,7 @@ export function registerSuggestionTools(
 ) {
   server.tool(
     'suggest_from_ingredients',
-    "Answer '¿qué cocino con lo que tengo?'. Ranks the household's recipes by ingredient coverage (fraction of ingredients on hand), then breaks ties by how close each fits the day's remaining nutrition goal. Provide `ingredients` (an ad-hoc list like ['pollo','arroz']) and/or set `usePantry: true` to also use the in-stock pantry. Pass `date` (YYYY-MM-DD) to enable goalFit. Each recipe returns matchedCount/totalCount, missingIngredients[], and goalFit ('dentro' = fits the remaining goal, 'cerca', 'lejos', or null when no goal/nutrition).",
+    "Answer '¿qué cocino con lo que tengo?'. Ranks the household's recipes by ingredient coverage (fraction of ingredients on hand), then breaks ties by how close each fits the day's remaining nutrition goal. Provide `ingredients` (an ad-hoc list like ['pollo','arroz']) and/or set `usePantry: true` to also use the in-stock pantry. Pass `date` (YYYY-MM-DD) to enable goalFit. Each recipe returns matchedCount/totalCount, missingIngredients[], and goalFit ('dentro' = fits the remaining goal, 'cerca', 'lejos', or null when no goal/nutrition), and conflicts[] — allergens and diets it breaks for someone at the table (the user, 'vos', or a household diner by name). Recipes with conflicts come last; never suggest one without saying who can't eat it.",
     {
       ingredients: z
         .array(z.string().min(1))

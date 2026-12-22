@@ -74,6 +74,7 @@ export function IngredientsPanel() {
           placeholder="Nuevo canónico…"
           placeholderTextColor={c.inkSoft}
           value={newName}
+          maxLength={100}
           onChangeText={setNewName}
           autoCorrect={false}
         />

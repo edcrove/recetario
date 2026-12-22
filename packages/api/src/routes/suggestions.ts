@@ -7,7 +7,12 @@ import {
   addIsoDays,
   type MacroTotals,
   SuggestionSchema,
+  tableConflicts,
+  joinedHouseholdDiners,
+  type Eater,
 } from '@recetario/shared'
+import { accountRepository } from '../db/account-repository.js'
+import { householdRepository } from '../db/household-repository.js'
 import { pantryRepository } from '../db/pantry-repository.js'
 import { ingredientRepository } from '../db/ingredient-repository.js'
 import { menuRepository } from '../db/menu-repository.js'
@@ -47,7 +52,8 @@ const route = defineRoute({
   responses: {
     200: {
       content: { 'application/json': { schema: z.array(suggestionSchema) } },
-      description: 'Recipes ranked by cookability and goal fit',
+      description:
+        'Recipes ranked by cookability and goal fit; those that break an allergy or diet of someone at the table come last, with `conflicts` saying what and for whom',
     },
     400: {
       content: { 'application/json': { schema: z.object({ error: z.string() }) } },
@@ -110,5 +116,23 @@ suggestionsRoute.openapi(route, async (c) => {
     remaining,
     { expiringKeys },
   )
-  return c.json(ranked, 200)
+
+  // Everyone at the table: the caller and the diners of the households they joined.
+  const [profile, households] = await Promise.all([
+    accountRepository.findProfile(ownerId),
+    householdRepository.listForUser(ownerId),
+  ])
+  const eaters: Eater[] = [
+    { name: 'vos', ...(profile ?? {}) },
+    ...joinedHouseholdDiners(households, ownerId),
+  ]
+  const ingredientsById = new Map(recipes.map((r) => [r.id, r.ingredients]))
+  const withConflicts = ranked.map((r) => ({
+    ...r,
+    conflicts: tableConflicts(ingredientsById.get(r.id)!, eaters),
+  }))
+  // A dish someone at the table can't eat goes last, keeping the ranking otherwise
+  const safe = withConflicts.filter((r) => r.conflicts.length === 0)
+  const unsafe = withConflicts.filter((r) => r.conflicts.length > 0)
+  return c.json([...safe, ...unsafe], 200)
 })

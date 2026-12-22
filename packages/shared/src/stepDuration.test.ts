@@ -52,4 +52,49 @@ describe('parseStepDurationSeconds', () => {
   it('returns null for text with no numbers or units', () => {
     expect(parseStepDurationSeconds('Salpimentar al gusto')).toBeNull()
   })
+
+  it.each([
+    ['Hornear 25 minutos hasta dorar.', 1500],
+    ['Cocinar 10 a 15 min, revolviendo.', 900],
+    ['Hervir 8-10 minutos', 600],
+    ['Dejar levar 1 hora y media', 5400],
+    ['Reposar media hora en la heladera', 1800],
+    ['Marinar 2 hs', 7200],
+    ['Batir 30 segundos', 30],
+    ['Cocinar un minuto más', 60],
+    ['Hornear 1,5 horas', 5400],
+    ['Freír tres minutos por lado', 180],
+    ['Hornear 1 h 30 min', 5400],
+    ['Hornear 1h30', 5400],
+    ['Cocinar 1 hora 15 minutos', 4500],
+    ['Cocinar 1 hora y 15 minutos', 4500],
+    ['Hornear una hora y cuarto', 4500],
+    ['Hornear 1 hora a 2 horas', 7200],
+    ['Hervir 2 minutos 30 segundos', 150],
+    ['Hornear 1 h a 180 grados', 3600],
+  ])('%s → %i s', (text, seconds) => {
+    expect(parseStepDurationSeconds(text)).toBe(seconds)
+  })
+
+  it.each([
+    'Mezclar la harina con 2 huevos.',
+    'Precalentar el horno a 180 grados.',
+    'Servir caliente.',
+    'Agregar 200 g de manteca',
+    'Cocinar 0 minutos',
+  ])('no time in %s', (text) => {
+    expect(parseStepDurationSeconds(text)).toBeNull()
+  })
+
+  it('reads the first time when a step names several', () => {
+    expect(parseStepDurationSeconds('Hornear 20 minutos y girar a los 10 minutos')).toBe(1200)
+    expect(parseStepDurationSeconds('Hervir 5 min, después 2 horas de reposo')).toBe(300)
+  })
+  it('stays fast on a huge run of digits or spaces', () => {
+    const start = performance.now()
+    parseStepDurationSeconds('9'.repeat(100_000))
+    parseStepDurationSeconds(`9${' '.repeat(100_000)}`)
+    parseStepDurationSeconds('1 a '.repeat(25_000))
+    expect(performance.now() - start).toBeLessThan(500)
+  })
 })

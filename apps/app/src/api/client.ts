@@ -98,6 +98,9 @@ export const api = {
     get: (id: string) => request<Recipe>(`/v1/recipes/${id}`),
     create: (data: CreateRecipe) =>
       request<Recipe>('/v1/recipes', { method: 'POST', body: JSON.stringify(data) }),
+    /** Saves a recipe from a page's structured data (no inference); 422 when it has none. */
+    importUrl: (url: string) =>
+      request<Recipe>('/v1/recipes/import-url', { method: 'POST', body: JSON.stringify({ url }) }),
     update: (id: string, data: UpdateRecipe) =>
       request<Recipe>(`/v1/recipes/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
     copy: (id: string) => request<Recipe>(`/v1/recipes/${id}/copy`, { method: 'POST' }),
@@ -178,6 +181,8 @@ export const api = {
     dayNutrition: (date: string) =>
       request<DayNutrition & { date: string }>(`/v1/menu/day-nutrition?date=${date}`),
   },
+  /** Everything the user owns, as one JSON backup (GET /v1/export). */
+  exportData: () => request<unknown>('/v1/export'),
   auth: {
     register: (data: { email: string; password: string; displayName?: string }) =>
       request<{ user: User; token: string }>('/auth/register', {

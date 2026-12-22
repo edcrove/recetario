@@ -354,6 +354,53 @@ test.describe('Cook mode: full session flows', () => {
     await expect(timer).toHaveText('00:00')
   })
 
+  test('steps without a duration take their timer from the time they name', async ({ page }) => {
+    const steps: Array<[string, string | null]> = [
+      ['Hornear 25 minutos.', '25:00'],
+      ['Dorar de 10 a 15 min.', '15:00'],
+      ['Cocinar 1h30 a fuego bajo.', '90:00'],
+      ['Reposar una hora y cuarto.', '75:00'],
+      ['Guisar 1 h 20 min tapado.', '80:00'],
+      ['Levar 1 hora a 2 horas.', '120:00'],
+      ['Servir con perejil.', null],
+    ]
+    const recipe = await createRecipe(page, { steps: steps.map(([text]) => ({ text })) })
+    await openCookMode(page, recipe.title)
+    for (const [i, [text, time]] of steps.entries()) {
+      await expect(page.getByText(`Paso ${i + 1} / ${steps.length}`)).toBeVisible()
+      // The recipe detail stays mounted under cook mode, with the same step text
+      await expect(page.getByText(text, { exact: true }).last()).toBeVisible()
+      if (time) await expect(page.getByTestId('cook-timer')).toHaveText(time)
+      else await expect(page.getByTestId('cook-timer')).toHaveCount(0)
+      if (i < steps.length - 1) await page.getByTestId('cook-next').click()
+    }
+  })
+
+  test('a timer left running on another step takes you back to it when tapped', async ({
+    page,
+  }) => {
+    const recipe = await createRecipe(page, {
+      steps: [{ text: 'Hornear 25 minutos.' }, { text: 'Preparar la salsa.' }],
+    })
+    await openCookMode(page, recipe.title)
+    await page.getByTestId('cook-timer-toggle').click()
+    await page.getByTestId('cook-next').click()
+    await page.getByTestId('cook-tab-ingredients').click()
+    await page.getByTestId('cook-running-timer-0').click()
+    await expect(page.getByText('Paso 1 / 2')).toBeVisible()
+    await expect(page.getByTestId('cook-timer-toggle')).toHaveText('Pausar')
+  })
+
+  test('"Seguir cocinando" closes the rating and stays on the last step', async ({ page }) => {
+    const recipe = await createRecipe(page)
+    await openCookMode(page, recipe.title)
+    await finishAllSteps(page)
+    await page.getByTestId('cook-rating-back').click()
+    await expect(page.getByText('¿Cómo salió?')).toHaveCount(0)
+    await expect(page.getByText('Paso 2 / 2')).toBeVisible()
+    await expect(page.getByTestId('cook-finish')).toBeVisible()
+  })
+
   // AC: "When the timer reaches 0:00, a visible alert (banner or modal) and an
   // audible notification are triggered." Web Audio and speech are recorded by
   // an init script, so the test asserts the cook would actually hear it.

@@ -3,18 +3,28 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ShoppingListEntry } from '@recetario/shared'
 
-const { mockShoppingList, mockSetCheck, mockBack } = vi.hoisted(() => ({
-  mockShoppingList: vi.fn(),
-  mockSetCheck: vi.fn().mockResolvedValue({ ok: true }),
-  mockBack: vi.fn(),
-}))
+const { mockShoppingList, mockSetCheck, mockBack, mockReplace, mockCanGoBack, mockNavigate } =
+  vi.hoisted(() => ({
+    mockReplace: vi.fn(),
+    mockNavigate: vi.fn(),
+    mockCanGoBack: vi.fn(() => true),
+    mockShoppingList: vi.fn(),
+    mockSetCheck: vi.fn().mockResolvedValue({ ok: true }),
+    mockBack: vi.fn(),
+  }))
 
 vi.mock('../api/client', () => ({
   api: { menu: { shoppingList: mockShoppingList, setShoppingCheck: mockSetCheck } },
 }))
 
 vi.mock('expo-router', () => ({
-  useRouter: () => ({ push: vi.fn(), back: mockBack, replace: vi.fn() }),
+  useRouter: () => ({
+    push: vi.fn(),
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+    navigate: mockNavigate,
+  }),
   useLocalSearchParams: () => ({ weekStart: '2026-07-06' }),
 }))
 
@@ -57,6 +67,31 @@ describe('ShoppingListScreen', () => {
     mockShoppingList.mockResolvedValue([])
     wrap(<ShoppingListScreen />)
     expect(await screen.findByText('No hay ingredientes para esta semana')).toBeInTheDocument()
+  })
+
+  it('without signal, a failed refresh keeps the saved list on screen', async () => {
+    // The saved copy (restored from the device) is there; the network refresh fails
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(
+      ['shopping-list', '2026-07-06'],
+      [entry({ ingredient: 'Tomate', key: 'tomate', aisle: 'verduleria' })],
+      { updatedAt: Date.now() - 60 * 60 * 1000 },
+    )
+    mockShoppingList.mockRejectedValue(new TypeError('Failed to fetch'))
+    render(
+      <QueryClientProvider client={client}>
+        <ShoppingListScreen />
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(mockShoppingList).toHaveBeenCalled())
+    expect(await screen.findByText(/Tomate/)).toBeInTheDocument()
+    expect(screen.queryByText('Error al cargar la lista')).toBeNull()
+  })
+
+  it('a first load that fails with nothing saved shows the error', async () => {
+    mockShoppingList.mockRejectedValue(new TypeError('Failed to fetch'))
+    wrap(<ShoppingListScreen />)
+    expect(await screen.findByText('Error al cargar la lista')).toBeInTheDocument()
   })
 
   it('renders aisle section headers and overall progress', async () => {
@@ -127,12 +162,12 @@ describe('ShoppingListScreen', () => {
     await waitFor(() => expect(screen.getByTestId('shopping-progress')).toHaveTextContent('0 / 1'))
   })
 
-  it('goes back to the menu when the back link is pressed', async () => {
+  it('an empty week offers to plan it', async () => {
     mockShoppingList.mockResolvedValue([])
     wrap(<ShoppingListScreen />)
     await screen.findByText('No hay ingredientes para esta semana')
-    fireEvent.click(screen.getByText('‹ Menú'))
-    expect(mockBack).toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('shopping-empty-plan'))
+    expect(mockNavigate).toHaveBeenCalledWith('/menu')
   })
 })
 

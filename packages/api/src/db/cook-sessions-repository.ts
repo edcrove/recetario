@@ -88,7 +88,7 @@ export const cookSessionsRepository = {
       .where(
         and(eq(schema.cookSessions.ownerId, ownerId), eq(schema.cookSessions.recipeId, recipeId)),
       )
-      .orderBy(desc(schema.cookSessions.cookedAt))
+      .orderBy(desc(schema.cookSessions.cookedAt), desc(schema.cookSessions.id))
       .limit(limit)
       .offset(offset)
   },
@@ -98,7 +98,7 @@ export const cookSessionsRepository = {
       .select()
       .from(schema.cookSessions)
       .where(eq(schema.cookSessions.ownerId, ownerId))
-      .orderBy(desc(schema.cookSessions.cookedAt))
+      .orderBy(desc(schema.cookSessions.cookedAt), desc(schema.cookSessions.id))
       .limit(limit)
       .offset(offset)
   },

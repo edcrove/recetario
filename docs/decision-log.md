@@ -12,6 +12,78 @@ each entry against the code, the ADRs, `CLAUDE.md` and the Notion roadmap.
 
 ---
 
+## 2026-12-20 — Security workflow back to green
+
+### D-2026-12-20-1 · Patched transitive deps via overrides; two Expo CLI advisories accepted
+
+- **Decision**: root `pnpm.overrides` lift `shell-quote`, `cross-spawn`, `source-map-js`,
+  `node-forge`, `undici` and `ws` to their first patched versions, and every package that runs
+  Vitest declares `vite ^7.3.8` so the peer resolves to the patched release. GHSA-mrhx-c7xc-m3w5
+  (`zod` 3.x) and GHSA-qr28-fpjm-wq7f (`decode-uri-component` 0.2.x) go in `ignoreGhsas`.
+- **Why**: the Security workflow had failed on every run since 2026-10-05 (4 critical, 21 high).
+  The two accepted advisories only reach us through `expo > @expo/cli` (and `expo-router >
+query-string`), whose fixes are a major version away (`zod` 4, `decode-uri-component` 0.5);
+  forcing them would break the Expo CLI. They run at build time on our own inputs.
+- **Where it lives**: root `package.json`, the four `package.json` files with `vite`.
+- **Status**: revisit on the next Expo SDK upgrade; drop the ignores when `@expo/cli` moves to zod 4.
+
+### D-2026-12-20-5 · Bottom bar, one header system, bundled Fraunces
+
+- **Decision**: phones get one bottom bar (Recetas · Menú · Compras · Despensa · Perfil) on the
+  main screens, not on forms, cook mode or sign-in. From Recetas it pushes; elsewhere it uses
+  `router.dismissTo`, so tapping around never piles up screens. Every screen uses the stack
+  header (the three custom "‹ Volver"/"‹ Menú" rows are gone). Compras without a week in the link
+  opens this week. Titles use Fraunces 600 bundled with `@expo-google-fonts/fraunces` (web keeps
+  the serif fallback while it loads). New `type`/`space`/`radius` scales and an `EmptyState`
+  component with a next step; older screens move onto them when touched.
+- **Why**: the design review found navigation split between a crowded home row and a hidden
+  menu, two header styles, and a display font that only existed on some machines.
+- **Where it lives**: `apps/app/src/components/BottomNav.tsx`, `src/utils/bottomNav.ts`,
+  `src/components/EmptyState.tsx`, `src/theme/tokens.ts`, `app/_layout.tsx`.
+- **Status**: active.
+
+### D-2026-12-20-4 · Offline: persisted query cache plus an app-shell service worker
+
+- **Decision**: on web the React Query cache is saved to localStorage
+  (`@tanstack/react-query-persist-client`, 7 days, `gcTime` matched) and restored on start, then
+  invalidated so it refetches when online; sign-out clears it. `public/sw.js` serves the app shell
+  network-first (a deploy always wins online) and hashed bundles cache-first; it never touches the
+  API. It is registered only over https; nginx serves `sw.js` with `no-cache`. An offline banner
+  says the data is the last saved copy.
+- **Why**: offline reading is table stakes (4 of 10 competitors fully); kitchens and supermarkets
+  have bad signal.
+- **Where it lives**: `apps/app/src/providers/QueryProvider.tsx`, `apps/app/public/sw.js`,
+  `apps/app/public/index.html`, `apps/app/nginx.conf`, `apps/app/src/components/OfflineBanner.tsx`.
+- **Status**: active. Native builds keep the in-memory cache only (no AsyncStorage persister yet);
+  edits made offline are not queued across a reload.
+
+### D-2026-12-20-3 · Import from a link without inference
+
+- **Decision**: `POST /v1/recipes/import-url` fetches a public https page through the same SSRF
+  guard as the MCP `fetchRecipePage` tool (ported to `packages/api/src/import/safe-fetch.ts`, with
+  a streamed size cap), reads its schema.org/JSON-LD recipe with the shared deterministic parser
+  and `parseIngredientLine`, and saves it (upsert by source URL). Pages without structured data
+  get a 422 `no_structured_recipe`: the app points to the agent or the form. The PWA manifest
+  registers `/importar` as a share target, so "Compartir → Recetario" works on Android.
+- **Why**: share-sheet import is table stakes (7 of 10 competitors); doing it from structured data
+  keeps the app's "no inference" rule (ADR-002).
+- **Where it lives**: `packages/api/src/routes/import.ts`, `packages/api/src/import/safe-fetch.ts`,
+  `packages/shared/src/ingredientLine.ts`, `apps/app/app/importar.tsx`, `apps/app/public/manifest.json`.
+- **Status**: active. Keep the two SSRF guards in step until the MCP server can depend on a shared
+  server-only module. iOS Safari does not support Web Share Target: there it is paste-the-link.
+
+### D-2026-12-20-2 · API integration suite gates merges
+
+- **Decision**: the coverage job's "API integration tests + coverage (real DB)" step has no
+  `continue-on-error`; integration failures or a coverage gap fail the CI Gate. Ignore hints in
+  `packages/api` use `/* v8 ignore next -- @preserve */` with the reason on a `//` line above.
+- **Why**: the step had been non-blocking, and 16 hints written as `/* v8 ignore next -- why */`
+  were silently dropped (esbuild strips them), so the suite could never reach its 100% floor.
+  Shopping-list checks now resolve newest-first in SQL, which makes "last housemate wins"
+  deterministic and testable.
+- **Where it lives**: `.github/workflows/ci.yml`, `packages/api/src/**`, `CLAUDE.md`.
+- **Status**: active.
+
 ## 2026-10-03 — Security workflow
 
 ### D-2026-10-05-1 · Household diners: allergies and diets everyone in the household sees

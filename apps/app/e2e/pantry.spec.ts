@@ -30,10 +30,9 @@ test('add, toggle and delete a pantry item from the Despensa screen', async ({ p
   }
 
   try {
-    // Reach the screen through the user menu (entry point).
+    // Reach the screen through the bottom bar (entry point).
     await page.goto('/')
-    await page.getByTestId('home-profile-button').click()
-    await page.getByText('Despensa').click()
+    await page.getByTestId('nav-pantry').click()
     await expect(page.getByTestId('pantry-new-name')).toBeVisible()
 
     // Expiry badges render for the seeded dated items.
@@ -66,8 +65,8 @@ test('add, toggle and delete a pantry item from the Despensa screen', async ({ p
     await page.getByTestId(`pantry-delete-${created.id}`).click()
     await expect(page.getByText(name, { exact: true })).toBeHidden()
 
-    // Back link returns to the previous screen.
-    await page.getByText('‹ Volver').click()
+    // The bottom bar leaves the screen
+    await page.getByTestId('nav-recipes').click()
     await expect(page.getByTestId('pantry-new-name')).toBeHidden()
   } finally {
     const list = (await (await page.request.get(`${API_URL}/v1/pantry`, { headers })).json()) as {

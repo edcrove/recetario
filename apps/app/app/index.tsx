@@ -11,6 +11,8 @@ import {
 } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
+import { AllergenBadge } from '../src/components/AllergenBadge'
+import { RecipeCover } from '../src/components/RecipeCover'
 import { api } from '../src/api/client'
 import { ErrorState } from '../src/components/ErrorState'
 import { DIETARY_TAGS, type Recipe, type RecipeDifficulty } from '@recetario/shared'
@@ -32,7 +34,6 @@ import { DIETARY_LABELS } from '../src/utils/allergenCheck'
 import { WelcomeCard } from '../src/components/WelcomeCard'
 import { useAuth } from '../src/providers/AuthProvider'
 import { UserMenu } from '../src/components/UserMenu'
-import { getWeekStart } from '../src/utils/weekMath'
 import { pendingInvitations } from '../src/utils/roles'
 import { useThemeColors, fonts, type ThemeColors } from '../src/theme/tokens'
 
@@ -65,7 +66,7 @@ export default function HomeScreen() {
     data: recipes = [],
     isLoading,
     isFetching,
-    error,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey: ['recipes', query, activeType, dietary],
@@ -92,7 +93,9 @@ export default function HomeScreen() {
       </View>
     )
 
-  if (error) return <ErrorState message="Error al cargar recetas" onRetry={() => void refetch()} />
+  // A failed refetch keeps the saved copy on screen (offline): error only with nothing to show
+  if (isLoadingError)
+    return <ErrorState message="Error al cargar recetas" onRetry={() => void refetch()} />
 
   return (
     <View style={styles.container}>
@@ -152,17 +155,6 @@ export default function HomeScreen() {
           >
             <Text style={styles.menuButtonText}>🧊 ¿Qué cocino?</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.menuButton}
-            onPress={() =>
-              router.push({
-                pathname: '/menu/shopping-list',
-                params: { weekStart: getWeekStart(new Date()) },
-              } as never)
-            }
-          >
-            <Text style={styles.menuButtonText}>🛒 Compras</Text>
-          </TouchableOpacity>
         </ScrollView>
       </View>
 
@@ -192,21 +184,25 @@ export default function HomeScreen() {
             style={styles.card}
             onPress={() => router.push(`/recipe/${item.id}`)}
           >
-            <Text testID={`recipe-title-${item.id}`} style={styles.cardTitle}>
-              {item.title}
-            </Text>
-            <Text style={styles.cardMeta}>
-              {item.category} · {item.servings} porciones
-            </Text>
-            {formatTimeDifficulty(item) ? (
-              <Text testID={`recipe-meta-${item.id}`} style={styles.cardTimeMeta}>
-                {formatTimeDifficulty(item)}
+            <RecipeCover recipe={item} variant="thumb" />
+            <View style={styles.cardBody}>
+              <Text testID={`recipe-title-${item.id}`} style={styles.cardTitle}>
+                {item.title}
               </Text>
-            ) : null}
-            {macroStrip(item.nutrition) ? (
-              <Text style={styles.cardMacros}>{macroStrip(item.nutrition)}</Text>
-            ) : null}
-            {item.tags.length > 0 && <Text style={styles.tags}>{item.tags.join(', ')}</Text>}
+              <AllergenBadge recipe={item} showLabel />
+              <Text style={styles.cardMeta}>
+                {item.category} · {item.servings} porciones
+              </Text>
+              {formatTimeDifficulty(item) ? (
+                <Text testID={`recipe-meta-${item.id}`} style={styles.cardTimeMeta}>
+                  {formatTimeDifficulty(item)}
+                </Text>
+              ) : null}
+              {macroStrip(item.nutrition) ? (
+                <Text style={styles.cardMacros}>{macroStrip(item.nutrition)}</Text>
+              ) : null}
+              {item.tags.length > 0 && <Text style={styles.tags}>{item.tags.join(', ')}</Text>}
+            </View>
           </TouchableOpacity>
         )}
         ListHeaderComponent={
@@ -408,11 +404,14 @@ const makeStyles = (c: ThemeColors) =>
       minHeight: 44,
       paddingHorizontal: 14,
       justifyContent: 'center',
-      backgroundColor: c.sage,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.inkSoft,
       borderRadius: 10,
       alignItems: 'center',
     },
-    menuButtonText: { color: c.surface, fontWeight: '700' },
+    // One solid CTA per screen (Nueva receta); the rest are quiet
+    menuButtonText: { color: c.ink, fontWeight: '700' },
     filters: { paddingTop: 10, paddingBottom: 4 },
     filterScroll: { marginBottom: 6 },
     filterRow: { gap: 6, paddingHorizontal: 2 },
@@ -429,6 +428,8 @@ const makeStyles = (c: ThemeColors) =>
     filterChipText: { fontSize: 13, color: c.inkSoft, fontWeight: '600' },
     filterChipTextActive: { color: c.terracottaInk, fontWeight: '700' },
     card: {
+      flexDirection: 'row',
+      gap: 12,
       padding: 16,
       borderRadius: 14,
       backgroundColor: c.surface,
@@ -436,6 +437,7 @@ const makeStyles = (c: ThemeColors) =>
       borderWidth: 1,
       borderColor: c.line,
     },
+    cardBody: { flex: 1 },
     cardTitle: { fontSize: 18, fontWeight: '600', color: c.ink, fontFamily: fonts.display },
     cardMeta: { color: c.inkSoft, marginTop: 4 },
     cardTimeMeta: {

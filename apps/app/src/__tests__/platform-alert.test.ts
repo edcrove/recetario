@@ -12,6 +12,8 @@ describe('platformAlert — native (ios)', () => {
   beforeEach(() => {
     mockAlert.mockReset()
     vi.resetModules()
+    // The web block's doMock would otherwise leak in when the order is shuffled
+    vi.doMock('react-native', () => ({ Alert: { alert: mockAlert }, Platform: { OS: 'ios' } }))
   })
 
   it('confirmAsync resolves true when Confirmar is pressed', async () => {

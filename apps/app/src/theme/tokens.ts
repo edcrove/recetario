@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native'
+import { useColorScheme, Platform } from 'react-native'
 import { useThemeContext } from './themeContext'
 
 /**
@@ -30,25 +30,32 @@ export interface ThemeColors {
   warning: string
   warningSoft: string
   warningInk: string
+  /** Reserved for allergy warnings (Cocina cálida: red means allergen), nothing else. */
+  allergen: string
+  allergenSoft: string
+  allergenInk: string
 }
 
 export const lightColors: ThemeColors = {
   paper: '#F7F2EA',
   surface: '#FFFDF9',
   ink: '#2A2521',
-  inkSoft: '#6B6259',
+  inkSoft: '#625A52',
   sand: '#E8DCC8',
   line: '#E3D9C9',
   terracotta: '#B93E14',
   terracottaInk: '#FFF6F1',
-  terracottaSoft: '#F3DFD4',
-  sage: '#5C7052',
+  terracottaSoft: '#F7E8DF',
+  sage: '#566A4C',
   sageSoft: '#E4EAE0',
   danger: '#B3261E',
   dangerSoft: '#F7DCDA',
   warning: '#B7791F',
   warningSoft: '#FBF0D9',
   warningInk: '#5C3D0E',
+  allergen: '#B3261E',
+  allergenSoft: '#FBE4E1',
+  allergenInk: '#6E1712',
 }
 
 // Mirrored, not naively inverted: warm charcoal grounds and a brighter
@@ -70,11 +77,20 @@ export const darkColors: ThemeColors = {
   warning: '#E0B25C',
   warningSoft: '#3A2E17',
   warningInk: '#F6E3B8',
+  allergen: '#F2B8B5',
+  allergenSoft: '#3A1D1B',
+  allergenInk: '#F9DEDC',
 }
 
 /** Warm serif display stack for recipe/section titles. */
+/** Fraunces (bundled, loaded in the root layout) with warm serif fallbacks while it loads. */
+export const DISPLAY_FONT = 'Fraunces_600SemiBold'
+
 export const fonts = {
-  display: 'Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif',
+  display: Platform.select({
+    web: `${DISPLAY_FONT}, Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif`,
+    default: DISPLAY_FONT,
+  }),
 } as const
 
 /** Backward-compatible light palette for screens not yet migrated to the hook. */
@@ -91,3 +107,11 @@ export function useThemeColors(): ThemeColors {
   const scheme = ctx ? ctx.scheme : os
   return scheme === 'dark' ? darkColors : lightColors
 }
+
+/**
+ * Scales for new and refreshed UI (Cocina cálida design pass). Older screens
+ * still use ad-hoc sizes; move them onto these when they are touched.
+ */
+export const type = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, xxl: 32 } as const
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
+export const radius = { sm: 8, md: 12, pill: 999 } as const

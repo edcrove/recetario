@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
 const mockScheme = vi.fn(() => 'light')
-vi.mock('react-native', () => ({ useColorScheme: () => mockScheme() }))
+vi.mock('react-native', () => ({
+  useColorScheme: () => mockScheme(),
+  Platform: { select: (o: { default?: unknown }) => o.default },
+}))
 vi.mock('../theme/themeContext', () => ({ useThemeContext: () => null }))
 
 import { useThemeColors, lightColors, darkColors } from '../theme/tokens'
@@ -19,5 +22,13 @@ describe('useThemeColors', () => {
   })
   it('light and dark define the same token keys', () => {
     expect(Object.keys(lightColors).sort()).toEqual(Object.keys(darkColors).sort())
+  })
+})
+
+describe('display font', () => {
+  it('uses the bundled Fraunces face', async () => {
+    const { fonts, DISPLAY_FONT } = await import('../theme/tokens')
+    expect(DISPLAY_FONT).toBe('Fraunces_600SemiBold')
+    expect(fonts.display).toBe(DISPLAY_FONT)
   })
 })

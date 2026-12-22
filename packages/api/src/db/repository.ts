@@ -58,21 +58,25 @@ function mapToRecipe(
     title: row.title,
     servings: row.servings,
     category: row.category as Recipe['category'],
-    /* v8 ignore next -- jsonb columns are NOT NULL with defaults; ?? [] guards legacy rows */
+    // jsonb columns are NOT NULL with defaults; ?? [] guards legacy rows
+    /* v8 ignore next -- @preserve */
     tags: (row.tags as string[]) ?? [],
     prepTimeMin: row.prepTimeMin ?? undefined,
     cookTimeMin: row.cookTimeMin ?? undefined,
     totalTimeMin: row.totalTimeMin ?? undefined,
     difficulty: row.difficulty ?? undefined,
-    /* v8 ignore next -- jsonb NOT NULL default; ?? [] guards legacy rows */
+    // jsonb NOT NULL default; ?? [] guards legacy rows
+    /* v8 ignore next -- @preserve */
     images: (row.images as string[]) ?? [],
     notes: row.notes ?? undefined,
     yield: row.yield ?? undefined,
     originalLanguage: row.originalLanguage,
-    /* v8 ignore next -- jsonb NOT NULL default; ?? [] guards legacy rows */
+    // jsonb NOT NULL default; ?? [] guards legacy rows
+    /* v8 ignore next -- @preserve */
     translations: (row.translations as Recipe['translations']) ?? [],
     source: (row.source as Recipe['source']) ?? undefined,
-    /* v8 ignore next -- nullable jsonb; untagged recipes read as [] */
+    // nullable jsonb; untagged recipes read as []
+    /* v8 ignore next -- @preserve */
     dietaryTags: (row.dietaryTags as Recipe['dietaryTags']) ?? [],
     nutrition: (row.nutrition as Recipe['nutrition']) ?? undefined,
     visibility: row.visibility,
@@ -158,7 +162,8 @@ export class RecipeRepository {
       })
       .returning()
 
-    /* v8 ignore next -- insert().returning() always yields the row; driver-contract guard */
+    // insert().returning() always yields the row; driver-contract guard
+    /* v8 ignore next -- @preserve */
     if (!recipe) throw new Error('Failed to insert recipe')
 
     const ingredientRows = await this.insertIngredients(recipe.id, data.ingredients)
@@ -244,7 +249,8 @@ export class RecipeRepository {
 
   private async getFoodTypeIdsByRecipe(recipeIds: string[]): Promise<Map<string, string[]>> {
     const map = new Map<string, string[]>()
-    /* v8 ignore next -- callers already return early on an empty id list */
+    // callers already return early on an empty id list
+    /* v8 ignore next -- @preserve */
     if (recipeIds.length === 0) return map
     const db = this.db
     const rows = await db
@@ -263,7 +269,8 @@ export class RecipeRepository {
   }
 
   private async insertIngredients(recipeId: string, ingredients: CreateRecipe['ingredients']) {
-    /* v8 ignore next -- schema requires ≥1 ingredient; guard for direct callers */
+    // schema requires ≥1 ingredient; guard for direct callers
+    /* v8 ignore next -- @preserve */
     if (!ingredients || ingredients.length === 0) return []
     const db = this.db
     return db
@@ -284,7 +291,8 @@ export class RecipeRepository {
   }
 
   private async insertSteps(recipeId: string, steps: NonNullable<CreateRecipe['steps']>) {
-    /* v8 ignore next -- empty step lists are valid but short-circuit before any insert */
+    // empty step lists are valid but short-circuit before any insert
+    /* v8 ignore next -- @preserve */
     if (!steps || steps.length === 0) return []
     const db = this.db
     return db
@@ -384,7 +392,8 @@ export class RecipeRepository {
       .select()
       .from(schema.recipes)
       .where(and(...conditions))
-      .orderBy(desc(schema.recipes.createdAt))
+      // id breaks ties so paging (the export walks every page) never repeats or skips
+      .orderBy(desc(schema.recipes.createdAt), desc(schema.recipes.id))
       .limit(opts.limit)
       .offset(opts.offset)
 
@@ -430,7 +439,8 @@ export class RecipeRepository {
       )
     }
 
-    /* v8 ignore next -- the whole if; covered by integration tests */
+    // the whole if; covered by integration tests
+    /* v8 ignore next -- @preserve */
     if (q.dietary) {
       conditions.push(
         sql`${schema.recipes.dietaryTags}::jsonb @> ${JSON.stringify([q.dietary])}::jsonb`,
@@ -507,7 +517,8 @@ export class RecipeRepository {
       .where(and(eq(schema.recipes.id, id), eq(schema.recipes.ownerId, ownerId)))
       .returning()
 
-    /* v8 ignore next -- the row was read in this transaction; a concurrent delete is the only way here */
+    // the row was read in this transaction; a concurrent delete is the only way here
+    /* v8 ignore next -- @preserve */
     if (!updated) return null
 
     // Replace ingredients and steps if provided
@@ -550,7 +561,7 @@ export class RecipeRepository {
       .from(schema.recipes)
       .leftJoin(schema.users, sql`${schema.users.id}::text = ${schema.recipes.ownerId}`)
       .where(and(...conditions))
-      .orderBy(desc(schema.recipes.createdAt))
+      .orderBy(desc(schema.recipes.createdAt), desc(schema.recipes.id))
       .limit(q.limit)
       .offset(q.offset)
 
@@ -603,7 +614,8 @@ export class RecipeRepository {
     }
 
     const full = await this.findById(id, { ownedBy: source.ownerId })
-    /* v8 ignore next - source row fetched above, findById cannot miss */
+    // source row fetched above, findById cannot miss
+    /* v8 ignore next -- @preserve */
     if (!full) return null
 
     const fork = await this.create(
@@ -665,6 +677,18 @@ export class RecipeRepository {
     })
   }
 
+  /** The caller's recipe saved from this link, if any (import never overwrites it). */
+  async findIdBySourceUrl(ownerId: string, url: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ recipeId: schema.recipeSources.recipeId })
+      .from(schema.recipeSources)
+      .where(
+        and(eq(schema.recipeSources.ownerId, ownerId), eq(schema.recipeSources.sourceUrl, url)),
+      )
+      .limit(1)
+    return row?.recipeId ?? null
+  }
+
   async upsert(ownerId: string, data: CreateRecipe): Promise<{ recipe: Recipe; created: boolean }> {
     return inTransaction(() => this.upsertInTx(ownerId, data))
   }
@@ -687,19 +711,19 @@ export class RecipeRepository {
         orConditions.push(eq(schema.recipeSources.externalId, data.source.externalId))
       }
 
-      if (orConditions.length > 0) {
-        const [existing] = await db
-          .select()
-          .from(schema.recipeSources)
-          .where(and(...conditions, or(...orConditions)))
-          .limit(1)
+      // The outer check guarantees at least one of url / externalId is set
+      const [existing] = await db
+        .select()
+        .from(schema.recipeSources)
+        .where(and(...conditions, or(...orConditions)))
+        .limit(1)
 
-        if (existing) {
-          const recipe = await this.update(existing.recipeId, ownerId, data)
-          /* v8 ignore next -- the row was just matched by id; driver-contract guard */
-          if (!recipe) throw new Error('Failed to update recipe during upsert')
-          return { recipe, created: false }
-        }
+      if (existing) {
+        const recipe = await this.update(existing.recipeId, ownerId, data)
+        // the row was just matched by id; driver-contract guard
+        /* v8 ignore next -- @preserve */
+        if (!recipe) throw new Error('Failed to update recipe during upsert')
+        return { recipe, created: false }
       }
     }
 

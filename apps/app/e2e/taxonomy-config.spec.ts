@@ -160,6 +160,39 @@ test("a recipe's tag shows in the tags tab, and renaming it renames it on the re
   }
 })
 
+test('deleting a tag in use can move its recipes to another tag', async ({ page }) => {
+  // Digit first: the virtualized tags list renders the start (see above)
+  const stamp = Math.random().toString(36).slice(2, 8)
+  const from = `0a${stamp}`
+  const to = `0b${stamp}`
+  const recipe = await createRecipeViaApi(page, { tags: [from] })
+  const other = await createRecipeViaApi(page, { tags: [to] })
+  const headers = await authHeaders(page)
+  const tagIds = async () =>
+    (
+      (await (await page.request.get(`${API_URL}/v1/config/taxonomy`, { headers })).json()) as {
+        tags: { id: string; slug: string }[]
+      }
+    ).tags
+  try {
+    const target = (await tagIds()).find((t) => t.slug === to)!
+    await page.goto('/config')
+    await page.getByTestId('config-tab-tags').click()
+    const row = page.locator('[data-testid^="config-item-"]', { hasText: from })
+    await row.locator('[data-testid^="config-delete-"]').click()
+    await page.getByTestId(`config-reassign-${target.id}`).click()
+    await page.getByTestId('config-delete-confirm').click()
+    await expect(row).toHaveCount(0)
+    const res = await page.request.get(`${API_URL}/v1/recipes/${recipe.id}`, { headers })
+    expect(((await res.json()) as { tags: string[] }).tags).toEqual([to])
+  } finally {
+    await deleteRecipeViaApi(page, recipe.id)
+    await deleteRecipeViaApi(page, other.id)
+    for (const t of (await tagIds()).filter((t) => t.slug === from || t.slug === to))
+      await page.request.delete(`${API_URL}/v1/config/tags/${t.id}`, { headers })
+  }
+})
+
 // Latent bug (D-2026-10-02-2): recipes only took the 7 built-in categories, so a
 // category created in the configurator could never be used.
 test('a category created in the configurator can be picked for a new recipe', async ({ page }) => {

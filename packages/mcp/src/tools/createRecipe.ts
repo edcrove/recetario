@@ -32,6 +32,13 @@ const CreateRecipeInput = z.object({
     .url({ protocol: HTTP_URL_PROTOCOL })
     .optional()
     .describe('Original URL if scraped from web'),
+  images: z
+    .array(z.url({ protocol: HTTP_URL_PROTOCOL }))
+    .max(10)
+    .optional()
+    .describe(
+      'Photo links of the dish (https). From fetchRecipePage use structured.imageUrl; the app shows the first one on cards and at the top of the recipe.',
+    ),
   sourceType: z.enum(['url', 'photo', 'manual', 'mcp']).optional().default('mcp'),
   externalId: z.string().optional().describe('External ID for deduplication'),
   originalLanguage: z.string().optional().default('es'),

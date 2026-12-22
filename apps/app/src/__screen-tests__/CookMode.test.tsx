@@ -2,17 +2,36 @@ import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-const { mockGet, mockLog, mockConfirm, router, params } = vi.hoisted(() => ({
-  mockGet: vi.fn(),
-  mockLog: vi.fn(),
-  mockConfirm: vi.fn(),
-  router: { back: vi.fn(), push: vi.fn(), replace: vi.fn(), canGoBack: vi.fn(() => true) },
-  params: { current: { id: 'r1' } as Record<string, string> },
-}))
+const { mockGet, mockLog, mockConfirm, router, params, checklistColors, mockProfile } = vi.hoisted(
+  () => ({
+    mockProfile: vi.fn().mockResolvedValue({ allergens: [], dietaryRestrictions: [] }),
+    checklistColors: vi.fn(),
+    mockGet: vi.fn(),
+    mockLog: vi.fn(),
+    mockConfirm: vi.fn(),
+    router: { back: vi.fn(), push: vi.fn(), replace: vi.fn(), canGoBack: vi.fn(() => true) },
+    params: { current: { id: 'r1' } as Record<string, string> },
+  }),
+)
+vi.mock('../components/IngredientChecklist', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../components/IngredientChecklist')>()
+  return {
+    IngredientChecklist: (props: Parameters<typeof real.IngredientChecklist>[0]) => {
+      checklistColors(props.colors)
+      return real.IngredientChecklist(props)
+    },
+  }
+})
 
 vi.mock('../api/client', () => ({
-  api: { recipes: { get: mockGet }, cookSessions: { log: mockLog } },
+  api: {
+    recipes: { get: mockGet },
+    cookSessions: { log: mockLog },
+    auth: { getProfile: mockProfile },
+    households: { mine: vi.fn().mockResolvedValue([]) },
+  },
 }))
+vi.mock('../providers/AuthProvider', () => ({ useAuth: () => ({ token: 't', userId: 'me' }) }))
 vi.mock('expo-router', () => ({
   useLocalSearchParams: () => params.current,
   useRouter: () => router,
@@ -86,6 +105,47 @@ describe('CookModeScreen step timer (tap-to-start)', () => {
     await waitFor(() => expect(screen.queryByTestId('cook-timer')).not.toBeInTheDocument())
   })
 
+  it('warns about the household allergies on both tabs', async () => {
+    mockProfile.mockResolvedValueOnce({ allergens: ['huevo'], dietaryRestrictions: [] })
+    mockGet.mockResolvedValue({
+      id: 'r1',
+      title: 'Tortilla',
+      servings: 2,
+      category: 'Cena',
+      tags: [],
+      images: [],
+      ingredients: [{ name: 'huevo', quantity: 4, unit: 'unit' }],
+      steps: [{ text: 'Batir.' }],
+    })
+    wrap()
+    // Visible on the steps tab it opens on, and on the ingredients tab
+    expect(await screen.findByTestId('allergen-warning')).toHaveTextContent('Huevo')
+    fireEvent.click(screen.getByText('Ingredientes'))
+    expect(screen.getByTestId('allergen-warning')).toHaveTextContent('Huevo')
+  })
+
+  it('offers a timer for the time a step names in its text', async () => {
+    mockGet.mockResolvedValue({
+      id: 'r1',
+      title: 'Tarta',
+      servings: 2,
+      category: 'Cena',
+      tags: [],
+      images: [],
+      ingredients: [],
+      steps: [{ text: 'Hornear 25 minutos hasta dorar.' }],
+    })
+    wrap()
+    expect(await screen.findByTestId('cook-timer')).toHaveTextContent('25:00')
+  })
+
+  it('the ingredient list uses the dark cook-mode palette whatever the theme', async () => {
+    const { darkColors } = await import('../theme/tokens')
+    wrap()
+    fireEvent.click(await screen.findByTestId('cook-tab-ingredients'))
+    await waitFor(() => expect(checklistColors).toHaveBeenCalledWith(darkColors))
+  })
+
   it('scales the ingredient list to the servings chosen on the detail screen', async () => {
     params.current = { id: 'r1', servings: '4', mode: 'cooking' }
     wrap()
@@ -154,6 +214,16 @@ describe('CookModeScreen step timer (tap-to-start)', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/recipe/r1'))
     view.unmount()
     expect(stopSpeech).toHaveBeenCalled()
+  })
+
+  it('"Seguir cocinando" closes the sheet without logging anything', async () => {
+    wrap()
+    fireEvent.click(await screen.findByTestId('cook-next'))
+    fireEvent.click(screen.getByTestId('cook-finish'))
+    fireEvent.click(await screen.findByTestId('cook-rating-back'))
+    await waitFor(() => expect(screen.queryByTestId('cook-rating-back')).toBeNull())
+    expect(mockLog).not.toHaveBeenCalled()
+    expect(screen.getByTestId('cook-finish')).toBeInTheDocument()
   })
 
   it('skipping the rating still logs the session, unrated', async () => {

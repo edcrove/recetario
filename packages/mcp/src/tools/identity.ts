@@ -122,18 +122,21 @@ export function registerIdentityTools(server: McpServer, api: ReturnType<typeof 
 
   server.tool(
     'setHouseholdDiner',
-    "Add or update someone who eats at the household's table — a kid without an account, a grandparent, or a member — with their allergens and diets. Every member of the household then sees the warnings on recipes and the menu. Without dinerId it adds a new diner; with it, it replaces that diner's name, allergens and diets. Viewers can't change diners. Get householdId and dinerId from listHouseholdMembers.",
+    "Add or update someone who eats at the household's table — a kid without an account, a grandparent, or a member — with their allergens and diets. Every member of the household then sees the warnings on recipes and the menu. Without dinerId it adds a new diner; with it, it changes only the fields you send — omit allergens or dietaryRestrictions to keep the stored ones. Viewers can't change diners. Get householdId and dinerId from listHouseholdMembers.",
     {
       householdId: z.string().uuid().describe('Household the diner eats in'),
-      dinerId: z.string().uuid().optional().describe('Existing diner to replace; omit to add'),
+      dinerId: z.string().uuid().optional().describe('Existing diner to update; omit to add'),
       name: z.string().min(1).max(60).describe('Who it is, e.g. "Sofi"'),
       allergens: z
         .array(AllergenSchema)
-        .default([])
+        .optional()
         .describe(
-          'Their allergens as keys of the 14 major allergens ("TACC" → gluten, "nueces" → frutos_secos, "lácteos" → leche).',
+          'Their allergens as keys of the 14 major allergens ("TACC" → gluten, "nueces" → frutos_secos, "lácteos" → leche). On update, omit to keep the stored ones; [] clears them.',
         ),
-      dietaryRestrictions: z.array(DietaryTagSchema).default([]).describe('Their diets'),
+      dietaryRestrictions: z
+        .array(DietaryTagSchema)
+        .optional()
+        .describe('Their diets. On update, omit to keep the stored ones; [] clears them.'),
     },
     async ({ householdId, dinerId, ...fields }) => {
       const diner = await api.request(

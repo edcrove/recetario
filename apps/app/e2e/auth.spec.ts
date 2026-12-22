@@ -224,6 +224,37 @@ test.describe('Auth: register', () => {
   })
 })
 
+// Each refusal has its own explanation; a generic error would leave someone
+// with a closed sign-up retrying forever.
+for (const [status, error, message] of [
+  [429, 'Too many attempts', 'Demasiados intentos. Esperá un minuto y probá de nuevo.'],
+  [
+    403,
+    'Registration is closed',
+    'El registro está cerrado. Pedile una cuenta a quien administra Recetario.',
+  ],
+  [500, 'boom', 'Error al registrarse. Intentá de nuevo.'],
+] as const) {
+  test(`a ${status} on sign-up explains what happened`, async ({ page }) => {
+    await page.route('**/auth/register', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status,
+            contentType: 'application/json',
+            body: JSON.stringify({ error }),
+          })
+        : route.fallback(),
+    )
+    await page.goto('/auth/register')
+    await page.getByPlaceholder('vos@ejemplo.com').fill('alguien@recetario.app')
+    await page.getByPlaceholder('Mínimo 8 caracteres').fill('test12345')
+    await page.getByPlaceholder('Repetí la contraseña').fill('test12345')
+    await page.getByTestId('auth-register-submit').click()
+    await expect(page.getByText(message)).toBeVisible()
+    await expect(page).toHaveURL(/auth\/register/)
+  })
+}
+
 // Regression for the 2026-07-09 owner report: an expired/invalid stored JWT
 // left the app stranded on 'Error al cargar recetas' — AuthGuard only checks
 // token presence, so nothing ever redirected. Any API 401 must now clear the

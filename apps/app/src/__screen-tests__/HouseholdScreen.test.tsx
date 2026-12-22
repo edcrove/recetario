@@ -65,6 +65,18 @@ describe('HouseholdScreen', () => {
     await waitFor(() => expect(m.create.mock.calls[0]?.[0]).toBe('Familia García'))
   })
 
+  it('says so when creating the household fails', async () => {
+    m.mine.mockResolvedValue([])
+    m.create.mockRejectedValueOnce(new Error('API 500: {}'))
+    wrap()
+    const input = await screen.findByTestId('household-create-name-input')
+    fireEvent.change(input, { target: { value: 'Familia García' } })
+    fireEvent.click(screen.getByTestId('household-create-submit'))
+    await waitFor(() =>
+      expect(m.notify).toHaveBeenCalledWith('No se pudo crear el hogar', expect.any(String)),
+    )
+  })
+
   it('a pending invitation can be accepted, or declined after confirming', async () => {
     m.mine.mockResolvedValue([
       {

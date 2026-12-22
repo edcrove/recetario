@@ -18,6 +18,8 @@ import {
   type Profile,
 } from '@recetario/shared'
 import { api } from '../../src/api/client'
+import { downloadJson } from '../../src/utils/downloadJson'
+import { localIsoDate } from '../../src/utils/weekMath'
 import { ErrorState } from '../../src/components/ErrorState'
 import { useAuth } from '../../src/providers/AuthProvider'
 import { useProfile, PROFILE_QUERY_KEY } from '../../src/hooks/useProfile'
@@ -105,6 +107,9 @@ export default function ProfileScreen() {
   })
 
   function saveProfile(build: (current: Profile | undefined) => ProfilePatch) {
+    // A refetch already in flight would land after this edit with the old
+    // profile and the next tap would build on it: drop it, the edit wins.
+    void queryClient.cancelQueries({ queryKey: PROFILE_QUERY_KEY }, { revert: false, silent: true })
     const current = queryClient.getQueryData<Profile>(PROFILE_QUERY_KEY) ?? profile
     const patch = build(current)
     if (current) queryClient.setQueryData<Profile>(PROFILE_QUERY_KEY, { ...current, ...patch })
@@ -161,6 +166,14 @@ export default function ProfileScreen() {
       notify('Contraseña cambiada', 'Las otras sesiones abiertas se cerraron.')
     },
   })
+  // A backup the user keeps: recipes, menu, pantry and cooking history
+  const exportData = useMutation({
+    mutationFn: async () => {
+      const data = await api.exportData()
+      await downloadJson(`recetario-${localIsoDate(new Date())}.json`, data)
+    },
+    onError: (err) => notify('No se pudo descargar la copia', apiErrorMessage(String(err))),
+  })
   const passwordError = passwordChangeError(changePassword.error, newPassword)
 
   async function handleSignOut() {
@@ -208,6 +221,7 @@ export default function ProfileScreen() {
             placeholderTextColor={colors.inkSoft}
             style={s.nameInput}
             value={displayName}
+            maxLength={100}
             onChangeText={setDisplayName}
             autoFocus
             onSubmitEditing={() => updateMe.mutate({ displayName })}
@@ -432,6 +446,19 @@ export default function ProfileScreen() {
       >
         <Text style={s.passwordBtnText}>
           {changePassword.isPending ? 'Guardando…' : 'Cambiar contraseña'}
+        </Text>
+      </TouchableOpacity>
+
+      <Text style={s.sectionTitle}>Tus datos</Text>
+      <TouchableOpacity
+        testID="profile-export"
+        accessibilityRole="button"
+        style={s.row}
+        disabled={exportData.isPending}
+        onPress={() => exportData.mutate()}
+      >
+        <Text style={s.rowText}>
+          {exportData.isPending ? 'Preparando copia…' : '⬇️ Descargar una copia de mis recetas'}
         </Text>
       </TouchableOpacity>
 

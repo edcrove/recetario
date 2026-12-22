@@ -54,10 +54,21 @@ describe('EditRecipeScreen', () => {
     expect(screen.queryByText('Editar Receta')).not.toBeInTheDocument()
   })
 
-  it('shows "Receta no encontrada" when the recipe fails to load', async () => {
-    mockGet.mockReset().mockRejectedValue(new Error('404'))
+  it('a missing recipe says so, with a way home and no pointless retry', async () => {
+    mockGet.mockReset().mockRejectedValue(new Error('API 404: {}'))
     wrap(<EditRecipeScreen />)
-    expect(await screen.findByText('Receta no encontrada')).toBeInTheDocument()
+    expect(await screen.findByText(/No encontramos la receta/)).toBeInTheDocument()
+    expect(screen.getByTestId('error-home')).toBeInTheDocument()
+    expect(screen.queryByTestId('error-retry')).toBeNull()
+  })
+
+  it('a failed load blames the connection and retries', async () => {
+    mockGet.mockReset().mockRejectedValueOnce(new Error('API 500: {}'))
+    wrap(<EditRecipeScreen />)
+    expect(await screen.findByText(/No se pudo cargar la receta/)).toBeInTheDocument()
+    mockGet.mockResolvedValue(original)
+    fireEvent.click(screen.getByTestId('error-retry'))
+    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2))
   })
 
   it('shows the stored unit with its Spanish label and keeps it on save', async () => {

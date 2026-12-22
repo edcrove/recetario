@@ -1,3 +1,4 @@
+import { TableConflictSchema } from './tableConflicts.js'
 import { z } from 'zod'
 
 // Response contracts for the taxonomy configurator, food types, collections,
@@ -78,6 +79,8 @@ export const SuggestionSchema = z.object({
   usesExpiring: z.array(z.string()),
   recentlyCooked: z.boolean(),
   avgRating: z.number().nullable(),
+  /** Allergens and diets it breaks for someone at the table (who included). */
+  conflicts: z.array(TableConflictSchema).default([]),
 })
 export type Suggestion = z.infer<typeof SuggestionSchema>
 

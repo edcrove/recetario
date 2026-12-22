@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'expo-router'
+import { EmptyState } from '../../src/components/EmptyState'
 import { api } from '../../src/api/client'
 import { confirmAsync, notify } from '../../src/utils/platformAlert'
 import { expiryLabel, expiryStatus, groupPantry, type PantryItem } from '../../src/utils/pantryView'
@@ -21,7 +21,6 @@ import { ViewerNotice } from '../../src/components/ViewerNotice'
 export default function PantryScreen() {
   const c = useThemeColors()
   const s = makeStyles(c)
-  const router = useRouter()
   const queryClient = useQueryClient()
   const [newName, setNewName] = useState('')
   // The pantry is shared with the household; viewers can only read it.
@@ -84,13 +83,6 @@ export default function PantryScreen() {
 
   return (
     <View style={s.container}>
-      <View style={s.headerRow}>
-        <Text style={s.title}>Despensa</Text>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={s.backLink}>‹ Volver</Text>
-        </TouchableOpacity>
-      </View>
-
       {isViewer ? (
         <ViewerNotice />
       ) : (
@@ -181,10 +173,10 @@ export default function PantryScreen() {
           )
         }}
         ListEmptyComponent={
-          <Text style={s.empty}>
-            Tu despensa está vacía. Agregá lo que tenés en casa para que la lista de compras sepa
-            qué saltear.
-          </Text>
+          <EmptyState
+            icon="🧺"
+            message="Tu despensa está vacía. Agregá lo que tenés en casa para que la lista de compras sepa qué saltear."
+          />
         }
       />
     </View>
@@ -209,16 +201,6 @@ const makeStyles = (c: ThemeColors) =>
       borderRadius: 8,
     },
     retryText: { color: c.surface, fontWeight: '600' },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: c.line,
-    },
-    title: { fontSize: 22, fontWeight: '700', fontFamily: fonts.display, color: c.ink },
-    backLink: { color: c.terracotta, fontWeight: '600' },
     addRow: { flexDirection: 'row', gap: 8, padding: 12 },
     addInput: {
       flex: 1,
@@ -263,7 +245,7 @@ const makeStyles = (c: ThemeColors) =>
       height: 28,
       borderRadius: 8,
       borderWidth: 2,
-      borderColor: c.line,
+      borderColor: c.inkSoft,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.surface,

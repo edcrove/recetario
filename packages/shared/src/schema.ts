@@ -1,5 +1,12 @@
 import { z } from 'zod'
 
+/** Upper bounds for recipe numbers: realistic, and far below Postgres int4. */
+export const MAX_SERVINGS = 500
+/** A week, in minutes (long ferments and cures included). */
+export const MAX_MINUTES = 10_080
+export const MAX_STEP_SECONDS = MAX_MINUTES * 60
+export const MAX_OVEN_C = 600
+
 // URLs we store and later open or render (recipe source, images, avatars) must be
 // http(s): a bare z.url() also accepts javascript:, data:, file:, etc.
 export const HTTP_URL_PROTOCOL = /^https?$/
@@ -146,8 +153,9 @@ export const StepSchema = z.object({
   text: z.string().trim().min(1).max(4000),
   // Auto-detected (or agent-set) timer duration in seconds; drives cook-mode
   // tap-to-start timers. See parseStepDurationSeconds.
-  durationSeconds: z.number().int().positive().optional(),
-  ovenTempC: z.number().optional(),
+  // Bounded so absurd values are a 400, not a Postgres int4 overflow (500)
+  durationSeconds: z.number().int().positive().max(MAX_STEP_SECONDS).optional(),
+  ovenTempC: z.number().int().min(0).max(MAX_OVEN_C).optional(),
 })
 export type Step = z.infer<typeof StepSchema>
 
@@ -162,12 +170,12 @@ export const TranslationSchema = z.object({
 export const RecipeSchema = z.object({
   id: z.uuid().optional(), // optional on create
   title: z.string().trim().min(1).max(200),
-  servings: z.number().int().positive(),
+  servings: z.number().int().positive().max(MAX_SERVINGS),
   category: CategorySchema,
   tags: z.array(z.string().max(50)).max(30).default([]),
-  prepTimeMin: z.number().int().positive().optional(),
-  cookTimeMin: z.number().int().positive().optional(),
-  totalTimeMin: z.number().int().positive().optional(),
+  prepTimeMin: z.number().int().positive().max(MAX_MINUTES).optional(),
+  cookTimeMin: z.number().int().positive().max(MAX_MINUTES).optional(),
+  totalTimeMin: z.number().int().positive().max(MAX_MINUTES).optional(),
   difficulty: z.enum(['fácil', 'media', 'difícil']).optional(),
   images: z.array(HttpUrlSchema).default([]),
   notes: z.string().max(10000).optional(),
@@ -213,9 +221,9 @@ export const CreateRecipeSchema = RecipeSchema.omit({
   // On a partial update, `undefined` means "leave unchanged" while `null` means
   // "clear this field" — without null there is no way to unset a time/difficulty.
   // (RecipeSchema itself keeps these as number|undefined for read responses.)
-  prepTimeMin: z.number().int().positive().nullable().optional(),
-  cookTimeMin: z.number().int().positive().nullable().optional(),
-  totalTimeMin: z.number().int().positive().nullable().optional(),
+  prepTimeMin: z.number().int().positive().max(MAX_MINUTES).nullable().optional(),
+  cookTimeMin: z.number().int().positive().max(MAX_MINUTES).nullable().optional(),
+  totalTimeMin: z.number().int().positive().max(MAX_MINUTES).nullable().optional(),
   difficulty: z.enum(['fácil', 'media', 'difícil']).nullable().optional(),
   // null clears stale nutrition ("sin datos") — see nutritionAfterEdit
   nutrition: NutritionSchema.nullable().optional(),

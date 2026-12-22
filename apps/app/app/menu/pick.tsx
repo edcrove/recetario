@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter, useLocalSearchParams } from 'expo-router'
+import { safeBack } from '../../src/utils/safeBack'
 import { api } from '../../src/api/client'
 import { ErrorState } from '../../src/components/ErrorState'
 import { invalidateMenuWeek } from '../../src/utils/menuCache'
@@ -92,7 +93,7 @@ export default function PickRecipeScreen() {
       }),
     onSuccess: () => {
       invalidateMenuWeek(queryClient, weekStart)
-      router.back()
+      safeBack(router, '/menu')
     },
     onError: () => notify('Error', 'No se pudo agregar la receta al menú.'),
   })
@@ -191,7 +192,7 @@ export default function PickRecipeScreen() {
             >
               <View style={styles.cardHeader}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
-                <AllergenBadge recipe={item} />
+                <AllergenBadge recipe={item} showLabel />
               </View>
               <Text style={styles.cardMeta}>
                 {item.category} · {item.servings} porc. base
@@ -302,16 +303,16 @@ const makeStyles = (c: ThemeColors) =>
     filterScroll: { marginHorizontal: 12, marginBottom: 4, flexGrow: 0, flexShrink: 0 },
     filterRow: { gap: 6, paddingHorizontal: 2 },
     filterChip: {
-      paddingHorizontal: 12,
-      height: 30,
+      paddingHorizontal: 14,
+      height: 40,
       justifyContent: 'center',
-      borderRadius: 15,
+      borderRadius: 20,
       backgroundColor: c.sand,
       borderWidth: 1,
       borderColor: c.line,
     },
     filterChipActive: { backgroundColor: c.terracotta, borderColor: c.terracotta },
-    filterChipText: { fontSize: 13, color: c.inkSoft, fontWeight: '600' },
+    filterChipText: { fontSize: 14, color: c.ink, fontWeight: '600' },
     filterChipTextActive: { color: c.terracottaInk, fontWeight: '700' },
     empty: { textAlign: 'center', color: c.inkSoft, marginTop: 40 },
     errorText: { color: c.danger, textAlign: 'center', padding: 12 },

@@ -1,5 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
-vi.mock('react-native', () => ({ useColorScheme: () => 'light' }))
+vi.mock('react-native', () => ({
+  useColorScheme: () => 'light',
+  Platform: { select: (o: { default?: unknown }) => o.default },
+}))
 vi.mock('../theme/themeContext', () => ({ useThemeContext: () => null }))
 import { lightColors, darkColors } from '../theme/tokens'
 
