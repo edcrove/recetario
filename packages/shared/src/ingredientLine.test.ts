@@ -12,6 +12,9 @@ describe('parseIngredientLine', () => {
     ['1½ l de caldo', { name: 'caldo', quantity: 1.5, unit: 'l' }],
     ['0,5 kg de carne', { name: 'carne', quantity: 0.5, unit: 'kg' }],
     ['2-3 tomates', { name: 'tomates', quantity: 2, unit: 'unit' }],
+    ['1,5-2,5 kg de asado', { name: 'asado', quantity: 1.5, unit: 'kg' }],
+    ['2 – 3 zanahorias', { name: 'zanahorias', quantity: 2, unit: 'unit' }],
+    [',5 l de leche', { name: 'leche', quantity: 0.5, unit: 'l' }],
     ['3 huevos', { name: 'huevos', quantity: 3, unit: 'unit' }],
     ['1 pizca de nuez moscada', { name: 'nuez moscada', quantity: 1, unit: 'pinch' }],
     ['4 fetas de jamón', { name: 'jamón', quantity: 4, unit: 'slice' }],
@@ -28,6 +31,16 @@ describe('parseIngredientLine', () => {
       expect(out.quantity).toBeNull()
       expect(out.unit).toBeNull()
       expect(out.name).toBe(line.replace(/\s+/g, ' ').trim())
+    },
+  )
+
+  // CodeQL js/polynomial-redos: a page can send a line as long as it wants
+  it.each(['9'.repeat(100_000), `9-${'9'.repeat(100_000)}`])(
+    'reads a huge run of digits in linear time',
+    (line) => {
+      const start = performance.now()
+      parseIngredientLine(line)
+      expect(performance.now() - start).toBeLessThan(500)
     },
   )
 

@@ -10,9 +10,8 @@ function parseAmount(text: string): number {
   if (vulgar) return Number(vulgar[1] ?? 0) + VULGAR[vulgar[2]!]!
   const mixed = /^(?:(\d+)\s+)?(\d+)\/(\d+)$/.exec(t)
   if (mixed) return Number(mixed[1] ?? 0) + Number(mixed[2]) / Number(mixed[3])
-  const range = /^(\d*\.?\d+)\s*[-–a]\s*\d*\.?\d+$/.exec(t)
-  if (range) return Number(range[1])
-  return Number(t)
+  // A range counts from its first number; a plain amount has only that one
+  return Number(t.split(/[-–]/)[0])
 }
 
 /** Spanish (and common English) unit words → the app's units. */
@@ -30,8 +29,9 @@ const UNIT_WORDS: Array<[RegExp, Unit]> = [
   [/^(?:unidad(?:es)?|u)$/i, 'unit'],
 ]
 
+// Each digit can match in only one way, so a long run of digits stays linear
 const AMOUNT =
-  /^((?:\d+\s+)?\d+\/\d+|\d*[.,]?\d+\s*[-–]\s*\d*[.,]?\d+|\d*[.,]?\d+\s*[½⅓⅔¼¾]?|[½⅓⅔¼¾])\s*/
+  /^((?:\d+\s+)?\d+\/\d+|(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:\s*[-–]\s*(?:\d+(?:[.,]\d+)?|[.,]\d+)|\s*[½⅓⅔¼¾])?|[½⅓⅔¼¾])\s*/
 
 export interface IngredientParts {
   name: string
