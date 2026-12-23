@@ -27,7 +27,7 @@
     "@recetario/shared": "workspace:*",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.23",
+    "hono": "^4.13.26",
     "jose": "^6.2.19",
     "postgres": "^3.4.10",
     "zod": "^4.6.7"
