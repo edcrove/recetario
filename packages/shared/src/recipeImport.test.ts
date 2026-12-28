@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { parseRecipeFromHtml, parseIsoDuration, htmlToText, firstNumber } from './recipeImport.js'
+import { decodeHtmlEntities } from './htmlEntities.js'
+import { parsedToCreateRecipe } from './ingredientLine.js'
+import { ingredientHasAllergen } from './allergen.js'
 
 const ldBlock = (obj: unknown) =>
   `<html><head><script type="application/ld+json">${JSON.stringify(obj)}</script></head><body>x</body></html>`
@@ -265,5 +268,83 @@ describe('nutrition number parsing', () => {
       ldBlock({ '@type': 'Recipe', name: 'G', nutrition: { sodiumContent: '1.2 g' } }),
     )
     expect(grams?.nutrition).toEqual({ sodium_mg: 1200 })
+  })
+})
+
+describe('HTML entities in a recipe page', () => {
+  const page = (recipe: object) => parseRecipeFromHtml(ldBlock({ '@type': 'Recipe', ...recipe }))
+
+  it.each(['100 g de man&iacute;', '100 g de man&#237;', '100 g de man&#xED;', 'ma&shy;n&iacute;'])(
+    'an allergen written as %s still warns',
+    (line) => {
+      const draft = parsedToCreateRecipe(
+        page({ name: 'X', recipeIngredient: [line] })!,
+        'https://x',
+      )
+      expect(draft?.ingredients[0]?.name).toBe('maní')
+      expect(ingredientHasAllergen(draft!.ingredients[0]!.name, 'mani')).toBe(true)
+    },
+  )
+
+  it('decodes every text field, and the photo link', () => {
+    const r = page({
+      name: 'Pur&eacute; &amp; &Ntilde;oquis',
+      author: { name: 'Mar&iacute;a' },
+      image: 'https://x.test/a.jpg?w=1&amp;h=2',
+      recipeIngredient: ['&frac12;&nbsp;taza de az&uacute;car'],
+      recipeInstructions: [{ '@type': 'HowToStep', text: 'Hornear a 180&deg;C.' }],
+    })
+    expect(r).toMatchObject({
+      title: 'Puré & Ñoquis',
+      author: 'María',
+      imageUrl: 'https://x.test/a.jpg?w=1&h=2',
+      ingredients: ['½ taza de azúcar'],
+      steps: ['Hornear a 180°C.'],
+    })
+  })
+
+  it('decodes once: an escaped entity stays as the text it stands for', () => {
+    const steps = ['&amp;lt;b&amp;gt;', '&amp;#60;script&amp;#62;']
+    expect(page({ name: 'A', recipeInstructions: steps })?.steps).toEqual([
+      '&lt;b&gt;',
+      '&#60;script&#62;',
+    ])
+    expect(htmlToText('<p>&amp;lt;script&amp;gt;</p>')).toBe('&lt;script&gt;')
+  })
+
+  it('an encoded </script> or quote cannot break out of the JSON block', () => {
+    const r = page({ name: 'A&quot;,&quot;x&quot;:&quot;', recipeIngredient: ['&lt;/script&gt;'] })
+    expect(r?.title).toBe('A","x":"')
+    expect(r?.ingredients).toEqual(['</script>'])
+  })
+
+  it('an encoded javascript: link is not taken as the photo', () => {
+    const r = page({ name: 'A', recipeIngredient: ['x'], image: 'javascript&#58;alert(1)' })
+    expect(parsedToCreateRecipe(r!, 'https://x')?.images).toEqual([])
+  })
+
+  it('the text fallback decodes too', () => {
+    expect(htmlToText('<p>man&iacute;&nbsp;tostado</p>')).toBe('maní tostado')
+  })
+})
+
+describe('decodeHtmlEntities', () => {
+  it.each([
+    ['&Aacute;&aacute;&uuml;&ntilde;&ccedil;&yuml;', 'Ááüñçÿ'],
+    ['&lsquo;a&rsquo; &ldquo;b&rdquo; 2&ndash;3 &hellip;', '‘a’ “b” 2–3 …'],
+    ['&#128512;', '😀'],
+    ['a & b &c; AT&T', 'a & b &c; AT&T'],
+    ['&constructor; &nada;', '&constructor; &nada;'],
+    ['&#0; &#8; &#xD800; &#x110000;', '&#0; &#8; &#xD800; &#x110000;'],
+    ['a&#10;b', 'a\nb'],
+  ])('%s', (input, output) => {
+    expect(decodeHtmlEntities(input)).toBe(output)
+  })
+  it('stays fast on a huge run of ampersands', () => {
+    const start = performance.now()
+    decodeHtmlEntities('&'.repeat(100_000))
+    decodeHtmlEntities('&#'.repeat(100_000))
+    decodeHtmlEntities(`&${'a'.repeat(100_000)}`)
+    expect(performance.now() - start).toBeLessThan(500)
   })
 })
