@@ -42,14 +42,14 @@
   "devDependencies": {
     "@commitlint/cli": "^19.0.0",
     "@commitlint/config-conventional": "^19.0.0",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
     "eslint": "^9.39.5",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint-config-prettier": "^10.2.0",
     "husky": "^9.0.0",
-    "lint-staged": "^17.6.3",
-    "prettier": "^3.10.2",
-    "turbo": "^2.11.13",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17",
     "typescript": "^5.7.0"
   },
   "engines": {
