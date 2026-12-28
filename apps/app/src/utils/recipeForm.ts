@@ -1,6 +1,6 @@
 import { apiErrorMessage } from './apiError'
-import { CreateRecipeSchema, SYSTEM_CATEGORIES } from '@recetario/shared'
-import type { Category, Recipe, RecipeDifficulty, Unit } from '@recetario/shared'
+import { CreateRecipeSchema, SYSTEM_CATEGORIES, parseStepDurationSeconds } from '@recetario/shared'
+import type { Category, Recipe, RecipeDifficulty, Step, Unit } from '@recetario/shared'
 
 const VULGAR_FRACTIONS: Record<string, number> = {
   '½': 1 / 2,
@@ -46,10 +46,33 @@ export interface IngredientRow {
   quantity: string
   unit: string
   presentation: string
+  /** Not editable here; carried so saving doesn't erase them. */
+  group?: string | undefined
+  note?: string | undefined
 }
 
 export interface StepRow {
   text: string
+  /** The step as stored, for the time and oven temperature the form doesn't show. */
+  stored?: Step
+}
+
+const ovenDegrees = (text: string) =>
+  (text.match(/\d{2,3}(?=\s{0,3}(?:°|º|grados))/gi) ?? []).join()
+
+/**
+ * The stored time and oven temperature that still fit the step's text. When an
+ * edit changes the time or the degrees it names, the old value is dropped (the
+ * API reads the time from the text again); any other rewording keeps both.
+ */
+function storedStepData({ text, stored }: StepRow): Pick<Step, 'durationSeconds' | 'ovenTempC'> {
+  if (!stored) return {}
+  const sameTime = parseStepDurationSeconds(text) === parseStepDurationSeconds(stored.text)
+  const sameOven = ovenDegrees(text) === ovenDegrees(stored.text)
+  return {
+    ...(sameTime && stored.durationSeconds ? { durationSeconds: stored.durationSeconds } : {}),
+    ...(sameOven && stored.ovenTempC != null ? { ovenTempC: stored.ovenTempC } : {}),
+  }
 }
 
 export interface FieldErrors {
@@ -116,8 +139,12 @@ export function buildPayload(
         quantity: parseQuantity(i.quantity),
         unit: (i.unit as Unit) || null,
         presentation: i.presentation.trim() || undefined,
+        group: i.group,
+        note: i.note,
       })),
-    steps: steps.filter((s) => s.text.trim()).map((s) => ({ text: s.text.trim() })),
+    steps: steps
+      .filter((s) => s.text.trim())
+      .map((s) => ({ text: s.text.trim(), ...storedStepData(s) })),
   }
 }
 
@@ -266,8 +293,10 @@ export function recipeToFormState(recipe: Recipe): RecipeFormState {
       quantity: ing.quantity != null ? String(ing.quantity) : '',
       unit: ing.unit ?? '',
       presentation: ing.presentation ?? '',
+      group: ing.group,
+      note: ing.note,
     })),
-    steps: recipe.steps.map((s) => ({ text: s.text })),
+    steps: recipe.steps.map((s) => ({ text: s.text, stored: s })),
     prepTimeMin: recipe.prepTimeMin != null ? String(recipe.prepTimeMin) : '',
     cookTimeMin: recipe.cookTimeMin != null ? String(recipe.cookTimeMin) : '',
     totalTimeMin:

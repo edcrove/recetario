@@ -326,6 +326,44 @@ test.describe('Recipes: edit keeps a total-only time', () => {
   })
 })
 
+test.describe('Recipes: edit keeps what the form does not show', () => {
+  test('groups, notes, step times and oven temperature survive an edit', async ({ page }) => {
+    const headers = await authHeaders(page)
+    const ingredients = [
+      { name: 'Sal', quantity: 5, unit: 'g' },
+      { name: 'Harina', quantity: 200, unit: 'g', group: 'Masa', note: 'tamizada' },
+    ]
+    const steps = [
+      { text: 'Mezclar.' },
+      { text: 'Hornear hasta dorar.', durationSeconds: 1500, ovenTempC: 200 },
+    ]
+    const { id } = await createRecipeViaApi(page, { ingredients, steps })
+    const stored = async () => {
+      const res = await page.request.get(`${API_URL}/v1/recipes/${id}`, { headers })
+      return (await res.json()) as { ingredients: object[]; steps: object[] }
+    }
+    try {
+      await page.goto(`/recipe/${id}/edit`)
+      await page.getByText('Guardar Cambios').click()
+      await expect(page.getByTestId('recipe-saved-banner')).toBeVisible()
+      const untouched = await stored()
+      expect(untouched.ingredients).toMatchObject(ingredients)
+      expect(untouched.steps).toMatchObject(steps)
+
+      await page.goto(`/recipe/${id}/edit`)
+      await page.getByTestId('ingredient-remove-0').click()
+      await page.getByLabel('Quitar paso').first().click()
+      await page.getByText('Guardar Cambios').click()
+      await expect(page.getByTestId('recipe-saved-banner')).toBeVisible()
+      const removed = await stored()
+      expect(removed.ingredients).toMatchObject([ingredients[1]!])
+      expect(removed.steps).toMatchObject([steps[1]!])
+    } finally {
+      await deleteRecipeViaApi(page, id)
+    }
+  })
+})
+
 test.describe('Recipes: diet tags', () => {
   test('a tag the ingredients contradict is refused with the reason', async ({ page }) => {
     await page.getByText('+ Nueva Receta').click()

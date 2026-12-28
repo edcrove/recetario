@@ -140,6 +140,71 @@ describe('EditRecipeScreen', () => {
     expect(mockUpdate.mock.calls[0]?.[1].dietaryTags).toEqual(['vegetariano'])
   })
 
+  describe('data the form does not show', () => {
+    const ingredients = [
+      { name: 'Harina', quantity: 200, unit: 'g', group: 'Masa', note: 'tamizada' },
+      { name: 'Queso', quantity: 100, unit: 'g', group: 'Relleno', note: 'sin sal' },
+    ]
+    const steps = [
+      { text: 'Hornear', durationSeconds: 1500, ovenTempC: 200 },
+      { text: 'Reposar', durationSeconds: 600 },
+    ]
+    async function saveAfter(edit: () => void) {
+      mockGet.mockReset().mockResolvedValue({ ...original, ingredients, steps })
+      mockUpdate.mockResolvedValue({})
+      wrap(<EditRecipeScreen />)
+      await screen.findByDisplayValue('Harina')
+      edit()
+      fireEvent.click(screen.getByText('Guardar Cambios'))
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled())
+      return mockUpdate.mock.calls[0]?.[1]
+    }
+
+    it('is kept on an untouched save', async () => {
+      const payload = await saveAfter(() => {})
+      expect(payload.ingredients).toEqual(ingredients)
+      expect(payload.steps).toEqual(steps)
+    })
+
+    it('stays with its own row after removing the first one', async () => {
+      const payload = await saveAfter(() => {
+        fireEvent.click(screen.getByTestId('ingredient-remove-0'))
+        fireEvent.click(screen.getAllByText('✕')[0]!)
+      })
+      expect(payload.ingredients).toEqual([ingredients[1]])
+      expect(payload.steps).toEqual([steps[1]])
+    })
+
+    it('survives typing in the row', async () => {
+      const payload = await saveAfter(() => {
+        fireEvent.change(screen.getByDisplayValue('Harina'), { target: { value: 'Harina 000' } })
+        fireEvent.change(screen.getByDisplayValue('Hornear'), { target: { value: 'Hornear bien' } })
+      })
+      expect(payload.ingredients[0]).toEqual({ ...ingredients[0], name: 'Harina 000' })
+      expect(payload.steps[0]).toEqual({ ...steps[0], text: 'Hornear bien' })
+    })
+
+    it('goes away when the row is emptied and used for something else', async () => {
+      const payload = await saveAfter(() => {
+        for (const [from, to] of [
+          ['Harina', 'Agua'],
+          ['Hornear', 'Mezclar'],
+        ]) {
+          const input = screen.getByDisplayValue(from!)
+          fireEvent.change(input, { target: { value: '' } })
+          fireEvent.change(input, { target: { value: to } })
+        }
+      })
+      expect(payload.ingredients[0]).toEqual({
+        name: 'Agua',
+        quantity: 200,
+        unit: 'g',
+        group: 'Masa',
+      })
+      expect(payload.steps[0]).toEqual({ text: 'Mezclar' })
+    })
+  })
+
   it('shows the API error under the form', async () => {
     mockUpdate.mockRejectedValue(new Error('Servidor caído'))
     wrap(<EditRecipeScreen />)

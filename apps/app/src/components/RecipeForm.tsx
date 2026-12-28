@@ -114,8 +114,13 @@ export function RecipeForm({
     onSubmit({ ...payload, foodTypeIds, dietaryTags, visibility } as CreateRecipe)
   }
 
+  // Emptying a name or a step starts it over: what was stored with it (the
+  // ingredient's note, the step's time and oven) belonged to the old one.
   function updateIngredient(index: number, field: keyof IngredientRow, value: string) {
-    setIngredients((prev) => prev.map((ing, i) => (i === index ? { ...ing, [field]: value } : ing)))
+    const extra = field === 'name' && !value.trim() ? { note: undefined } : {}
+    setIngredients((prev) =>
+      prev.map((ing, i) => (i === index ? { ...ing, ...extra, [field]: value } : ing)),
+    )
   }
 
   function pickUnit(index: number, unit: string) {
@@ -129,7 +134,11 @@ export function RecipeForm({
   }
 
   function updateStep(index: number, value: string) {
-    setSteps((prev) => prev.map((s, i) => (i === index ? { text: value } : s)))
+    setSteps((prev) =>
+      prev.map((s, i) =>
+        i !== index ? s : value.trim() ? { ...s, text: value } : { text: value },
+      ),
+    )
   }
 
   async function toggleVisibility() {
