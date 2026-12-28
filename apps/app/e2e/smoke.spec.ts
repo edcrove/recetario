@@ -51,6 +51,6 @@ test.describe('Smoke: recipe navigation', () => {
     const firstCard = page.locator('[data-testid^="recipe-card-"]').first()
     await expect(firstCard).toBeVisible()
     await firstCard.click()
-    await expect(page.getByText('Iniciar cocina').first()).toBeVisible({ timeout: 12000 })
+    await expect(page.getByTestId('recipe-detail-cook')).toBeVisible({ timeout: 12000 })
   })
 })

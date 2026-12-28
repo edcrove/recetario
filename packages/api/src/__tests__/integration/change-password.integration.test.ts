@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
+import { createHash, randomBytes } from 'node:crypto'
 import app from '../../index.js'
+import { getDb, schema } from '../../db/index.js'
 
 const skip = process.env['SKIP_INTEGRATION'] === 'true'
 const json = { 'Content-Type': 'application/json' }
@@ -56,5 +58,35 @@ describe.skipIf(skip)('POST /auth/password', () => {
       body: JSON.stringify({ email, password: 'mi-clave-nueva' }),
     })
     expect(loginNew.status).toBe(200)
+  })
+
+  it("an agent's API key can't change the password, even with the right current one", async () => {
+    const email = `agente.${Date.now()}@example.com`
+    const reg = await app.request('/auth/register', {
+      method: 'POST',
+      headers: json,
+      body: JSON.stringify({ email, password: 'temporal123' }),
+    })
+    const { user } = (await reg.json()) as { user: { id: string } }
+    const key = randomBytes(24).toString('hex')
+    await getDb()
+      .insert(schema.apiKeys)
+      .values({
+        ownerId: user.id,
+        label: 'agente',
+        keyHash: createHash('sha256').update(key).digest('hex'),
+      })
+    const res = await app.request('/auth/password', {
+      method: 'POST',
+      headers: { ...json, Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ currentPassword: 'temporal123', newPassword: 'mi-clave-nueva' }),
+    })
+    expect(res.status).toBe(401)
+    const login = await app.request('/auth/login', {
+      method: 'POST',
+      headers: json,
+      body: JSON.stringify({ email, password: 'temporal123' }),
+    })
+    expect(login.status).toBe(200)
   })
 })

@@ -210,8 +210,10 @@ const changePasswordRoute = defineRoute({
 authRoute.openapi(changePasswordRoute, async (c) => {
   const userId: string = c.get('ownerId')
   const { currentPassword, newPassword } = c.req.valid('json')
-  // API keys (agents) and legacy owners have no password to change
-  if (!UUID_RE.test(userId)) return c.json({ error: 'User not found' }, 401)
+  // Only a signed-in person changes a password: an agent's API key (or a
+  // legacy owner) never does, even holding the current password
+  if (c.get('authKind') !== 'session' || !UUID_RE.test(userId))
+    return c.json({ error: 'Sign in to change your password' }, 401)
   const user = await accountRepository.findUserById(userId)
   if (!user) return c.json({ error: 'User not found' }, 401)
   if (!(await verifyPassword(currentPassword, user.passwordHash))) {

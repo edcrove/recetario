@@ -273,6 +273,16 @@ describe('household diners', () => {
     expect(JSON.stringify(result)).toContain('Sofi')
   })
 
+  it('setHouseholdDiner with an id and no allergens keeps the stored ones', async () => {
+    const spy = setup()
+    mockRequest.mockReset().mockResolvedValueOnce({ id: DINER })
+    await getHandler(spy, 'setHouseholdDiner')({ householdId: HH, dinerId: DINER, name: 'Sofía' })
+    expect(mockRequest).toHaveBeenCalledWith(`/v1/households/${HH}/diners/${DINER}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name: 'Sofía' }),
+    })
+  })
+
   it('setHouseholdDiner with an id replaces it', async () => {
     const spy = setup()
     mockRequest.mockReset().mockResolvedValueOnce({ id: DINER })

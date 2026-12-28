@@ -159,6 +159,7 @@ export default function ConfiguratorScreen() {
               placeholderTextColor={colors.inkSoft}
               style={s.createInput}
               value={newName}
+              maxLength={100}
               onChangeText={setNewName}
               placeholder={newItemPlaceholder(tab)}
             />
@@ -230,7 +231,7 @@ export default function ConfiguratorScreen() {
                       style={s.actionBtnWarning}
                       onPress={() => setDeleteTarget(item)}
                     >
-                      <Text style={s.actionBtnText}>⚠️</Text>
+                      <Text style={s.actionBtnText}>🗑</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -285,6 +286,7 @@ export default function ConfiguratorScreen() {
                   placeholderTextColor={colors.inkSoft}
                   style={s.modalInput}
                   value={editName}
+                  maxLength={100}
                   onChangeText={setEditName}
                   autoFocus
                   placeholder="Nuevo nombre"
@@ -465,7 +467,7 @@ const makeStyles = (c: ThemeColors) =>
     itemActions: { flexDirection: 'row', gap: 6 },
     actionBtn: { padding: 6, borderRadius: 6, backgroundColor: c.terracottaSoft },
     actionBtnDanger: { padding: 6, borderRadius: 6, backgroundColor: c.dangerSoft },
-    actionBtnWarning: { padding: 6, borderRadius: 6, backgroundColor: c.warningSoft },
+    actionBtnWarning: { padding: 6, borderRadius: 6, backgroundColor: c.sand },
     actionBtnText: { fontSize: 14, color: c.ink },
     modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
     modalCard: {

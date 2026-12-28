@@ -545,7 +545,7 @@ describe('recipeToFormState', () => {
 
   it('maps steps to text rows', () => {
     const form = recipeToFormState(recipe)
-    expect(form.steps).toEqual([{ text: 'Hervir' }, { text: 'Escurrir' }])
+    expect(form.steps.map((s) => s.text)).toEqual(['Hervir', 'Escurrir'])
   })
 
   it('maps diet tags, defaulting to none', () => {
@@ -731,5 +731,105 @@ describe('dietTagErrors', () => {
     expect(dietTagErrors('API 400: not json')).toBeUndefined()
     expect(dietTagErrors('API 400: {"details":[{"path":"title","message":"x"}]}')).toBeUndefined()
     expect(dietTagErrors('API 400: {"error":"x"}')).toBeUndefined()
+  })
+})
+
+describe('photo link', () => {
+  const base = buildPayload(
+    'Torta',
+    '4',
+    'Postre',
+    '',
+    '',
+    [{ name: 'Harina', quantity: '1', unit: '', presentation: '' }],
+    [{ text: 'Hornear' }],
+  )
+  it('a link that is not https is explained in Spanish', () => {
+    const { valid, errors } = validatePayload({ ...base, images: ['ftp://x/y.jpg'] })
+    expect(valid).toBe(false)
+    expect(errors.image).toBe('El link de la foto tiene que empezar con https://')
+  })
+  it('the list is only sent when the form passes it', () => {
+    expect('images' in base).toBe(false)
+  })
+})
+
+describe('photo link in the payload and form state', () => {
+  it('passes the photo list through when given', () => {
+    const p = buildPayload(
+      'Torta',
+      '4',
+      'Postre',
+      '',
+      '',
+      [{ name: 'Harina', quantity: '1', unit: '', presentation: '' }],
+      [{ text: 'Hornear' }],
+      undefined,
+      undefined,
+      undefined,
+      ['https://x.test/t.jpg'],
+    )
+    expect(p.images).toEqual(['https://x.test/t.jpg'])
+  })
+  it('a recipe from an older API without images starts with none', () => {
+    const r = { title: 'T', servings: 2, category: 'Cena', tags: [], ingredients: [], steps: [] }
+    expect(recipeToFormState(r as never).images).toEqual([])
+  })
+})
+
+describe('editing keeps what the form does not show', () => {
+  const recipe = {
+    title: 'Tarta',
+    servings: 4,
+    category: 'Cena',
+    tags: [],
+    ingredients: [
+      { name: 'Harina', quantity: 200, unit: 'g', group: 'Masa', note: 'tamizada' },
+      { name: 'Queso', quantity: 1, unit: null, group: 'Relleno', note: 'sin sal' },
+      { name: 'Sal', quantity: null, unit: null },
+    ],
+    steps: [
+      { text: 'Hornear hasta dorar a 200°C', durationSeconds: 1500, ovenTempC: 200 },
+      { text: 'Reposar 10 minutos', durationSeconds: 600 },
+      { text: 'Servir' },
+    ],
+  } as unknown as Recipe
+  const save = (ingredients: IngredientRow[], steps: StepRow[]) =>
+    buildPayload('Tarta', '4', 'Cena', '', '', ingredients, steps)
+  const { ingredients, steps } = recipeToFormState(recipe)
+  const retype = (text: string) => save(ingredients, [{ ...steps[0]!, text }]).steps[0]
+
+  it('open and save untouched sends every ingredient and step as stored', () => {
+    const payload = save(ingredients, steps)
+    expect(payload.ingredients).toEqual(recipe.ingredients)
+    expect(payload.steps).toEqual(recipe.steps)
+    expect(validatePayload(payload).valid).toBe(true)
+  })
+
+  it('each row keeps its own data when others are removed or reordered', () => {
+    const removed = save(ingredients.slice(1), steps.slice(1))
+    expect(removed.ingredients).toEqual(recipe.ingredients.slice(1))
+    expect(removed.steps).toEqual(recipe.steps.slice(1))
+    const reversed = save([...ingredients].reverse(), [...steps].reverse())
+    expect(reversed.ingredients).toEqual([...recipe.ingredients].reverse())
+    expect(reversed.steps).toEqual([...recipe.steps].reverse())
+  })
+
+  it('rewording a step keeps its time and oven temperature', () => {
+    expect(retype('Hornear bien, hasta dorar, a 200°C')).toMatchObject({
+      durationSeconds: 1500,
+      ovenTempC: 200,
+    })
+  })
+
+  it('a new time or temperature in the text drops only the stored one it replaces', () => {
+    expect(retype('Hornear 40 minutos a 200°C')).toEqual({
+      text: 'Hornear 40 minutos a 200°C',
+      ovenTempC: 200,
+    })
+    expect(retype('Hornear hasta dorar a 180°C')).toEqual({
+      text: 'Hornear hasta dorar a 180°C',
+      durationSeconds: 1500,
+    })
   })
 })

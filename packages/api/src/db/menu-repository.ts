@@ -1,4 +1,4 @@
-import { eq, and, gte, lte, inArray, ne } from 'drizzle-orm'
+import { eq, and, gte, lte, inArray, ne, desc } from 'drizzle-orm'
 import type {
   MenuEntry,
   CreateMenuEntry,
@@ -91,7 +91,8 @@ export class MenuRepository {
       })
       .returning()
 
-    /* v8 ignore next -- upsert always returns a row; defensive guard for the driver contract */
+    // upsert always returns a row; defensive guard for the driver contract
+    /* v8 ignore next -- @preserve */
     if (!row) throw new Error('Failed to upsert menu entry')
 
     return mapToMenuEntry(row, recipe.title)
@@ -118,7 +119,8 @@ export class MenuRepository {
       eq(schema.menuEntries.ownerId, ownerId),
       eq(schema.menuEntries.date, date),
       eq(schema.menuEntries.slot, slot),
-      /* v8 ignore next -- every caller passes a recipeId; the ternary keeps the helper general */ ...(recipeId
+      // every caller passes a recipeId; the ternary keeps the helper general
+      /* v8 ignore next -- @preserve */ ...(recipeId
         ? [eq(schema.menuEntries.recipeId, recipeId)]
         : []),
     ]
@@ -130,7 +132,8 @@ export class MenuRepository {
     return result.length > 0
   }
 
-  /* v8 ignore next -- the whole method; covered by integration tests */
+  // the whole method; covered by integration tests
+  /* v8 ignore next -- @preserve */
   async updateEntry(
     ownerId: string,
     date: string,
@@ -288,13 +291,12 @@ export class MenuRepository {
           eq(schema.shoppingListChecks.weekStart, weekStart),
         ),
       )
+      // Newest first: the last housemate to tick or untick an item wins
+      .orderBy(desc(schema.shoppingListChecks.updatedAt))
 
-    const latest = new Map<string, { checked: boolean; updatedAt: Date }>()
+    const latest = new Map<string, { checked: boolean }>()
     for (const row of rows) {
-      const cur = latest.get(row.itemKey)
-      if (!cur || row.updatedAt > cur.updatedAt) {
-        latest.set(row.itemKey, { checked: row.checked, updatedAt: row.updatedAt })
-      }
+      if (!latest.has(row.itemKey)) latest.set(row.itemKey, { checked: row.checked })
     }
 
     const checkedKeys = new Set<string>()

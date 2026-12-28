@@ -14,6 +14,7 @@ import {
   errorSummary,
   saveErrorMessage,
   dietTagErrors,
+  withFirstImage,
 } from '../utils/recipeForm'
 import { DIFFICULTIES } from '../utils/recipeMeta'
 import { DIETARY_LABELS } from '../utils/allergenCheck'
@@ -41,6 +42,7 @@ export const EMPTY_FORM: RecipeFormState = {
   foodTypeIds: [],
   dietaryTags: [],
   visibility: 'private',
+  images: [],
 }
 
 interface Props {
@@ -49,10 +51,19 @@ interface Props {
   isPending: boolean
   submitError?: string | undefined
   onSubmit: (payload: CreateRecipe) => void
+  /** Shown above the fields (e.g. the import shortcut on Nueva receta). */
+  header?: React.ReactNode
 }
 
 /** Shared create/edit recipe form. Owns the form state; the screen owns the mutation. */
-export function RecipeForm({ initial, submitLabel, isPending, submitError, onSubmit }: Props) {
+export function RecipeForm({
+  initial,
+  submitLabel,
+  isPending,
+  submitError,
+  onSubmit,
+  header,
+}: Props) {
   const colors = useThemeColors()
   const st = makeStyles(colors)
 
@@ -67,6 +78,7 @@ export function RecipeForm({ initial, submitLabel, isPending, submitError, onSub
   const [steps, setSteps] = useState<StepRow[]>(initial.steps)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [visibility, setVisibility] = useState(initial.visibility)
+  const [imageUrl, setImageUrl] = useState(initial.images[0] ?? '')
   const [prepTimeMin, setPrepTimeMin] = useState(initial.prepTimeMin)
   const [cookTimeMin, setCookTimeMin] = useState(initial.cookTimeMin)
   const [difficulty, setDifficulty] = useState<RecipeDifficulty | null>(initial.difficulty)
@@ -90,6 +102,7 @@ export function RecipeForm({ initial, submitLabel, isPending, submitError, onSub
       undefined,
       foodTypeIds,
       { prepTimeMin, cookTimeMin, difficulty, totalTimeMin: initial.totalTimeMin },
+      withFirstImage(initial.images, imageUrl),
     )
     const { valid, errors: fieldErrors } = validatePayload(payload)
     if (!valid) {
@@ -101,8 +114,13 @@ export function RecipeForm({ initial, submitLabel, isPending, submitError, onSub
     onSubmit({ ...payload, foodTypeIds, dietaryTags, visibility } as CreateRecipe)
   }
 
+  // Emptying a name or a step starts it over: what was stored with it (the
+  // ingredient's note, the step's time and oven) belonged to the old one.
   function updateIngredient(index: number, field: keyof IngredientRow, value: string) {
-    setIngredients((prev) => prev.map((ing, i) => (i === index ? { ...ing, [field]: value } : ing)))
+    const extra = field === 'name' && !value.trim() ? { note: undefined } : {}
+    setIngredients((prev) =>
+      prev.map((ing, i) => (i === index ? { ...ing, ...extra, [field]: value } : ing)),
+    )
   }
 
   function pickUnit(index: number, unit: string) {
@@ -116,7 +134,11 @@ export function RecipeForm({ initial, submitLabel, isPending, submitError, onSub
   }
 
   function updateStep(index: number, value: string) {
-    setSteps((prev) => prev.map((s, i) => (i === index ? { text: value } : s)))
+    setSteps((prev) =>
+      prev.map((s, i) =>
+        i !== index ? s : value.trim() ? { ...s, text: value } : { text: value },
+      ),
+    )
   }
 
   async function toggleVisibility() {
@@ -138,6 +160,7 @@ export function RecipeForm({ initial, submitLabel, isPending, submitError, onSub
 
   return (
     <ScrollView style={st.container} contentContainerStyle={st.content}>
+      {header}
       <Text style={st.label}>Título *</Text>
       <TextInput
         placeholderTextColor={colors.inkSoft}
@@ -265,6 +288,20 @@ export function RecipeForm({ initial, submitLabel, isPending, submitError, onSub
             : 'Solo vos y tu hogar pueden verla.'}
         </Text>
       </TouchableOpacity>
+
+      <Text style={st.label}>Foto (link, opcional)</Text>
+      <TextInput
+        testID="recipe-form-image"
+        placeholderTextColor={colors.inkSoft}
+        style={st.input}
+        value={imageUrl}
+        onChangeText={setImageUrl}
+        placeholder="https://… (la foto del plato)"
+        autoCapitalize="none"
+        keyboardType="url"
+        maxLength={2000}
+      />
+      {errors.image ? <Text style={st.errorText}>{errors.image}</Text> : null}
 
       <Text style={st.label}>Etiquetas (separadas por coma)</Text>
       <TextInput

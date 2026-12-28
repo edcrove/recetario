@@ -1,6 +1,6 @@
 import { apiErrorMessage } from './apiError'
-import { CreateRecipeSchema, SYSTEM_CATEGORIES } from '@recetario/shared'
-import type { Category, Recipe, RecipeDifficulty, Unit } from '@recetario/shared'
+import { CreateRecipeSchema, SYSTEM_CATEGORIES, parseStepDurationSeconds } from '@recetario/shared'
+import type { Category, Recipe, RecipeDifficulty, Step, Unit } from '@recetario/shared'
 
 const VULGAR_FRACTIONS: Record<string, number> = {
   '½': 1 / 2,
@@ -46,10 +46,33 @@ export interface IngredientRow {
   quantity: string
   unit: string
   presentation: string
+  /** Not editable here; carried so saving doesn't erase them. */
+  group?: string | undefined
+  note?: string | undefined
 }
 
 export interface StepRow {
   text: string
+  /** The step as stored, for the time and oven temperature the form doesn't show. */
+  stored?: Step
+}
+
+const ovenDegrees = (text: string) =>
+  (text.match(/\d{2,3}(?=\s{0,3}(?:°|º|grados))/gi) ?? []).join()
+
+/**
+ * The stored time and oven temperature that still fit the step's text. When an
+ * edit changes the time or the degrees it names, the old value is dropped (the
+ * API reads the time from the text again); any other rewording keeps both.
+ */
+function storedStepData({ text, stored }: StepRow): Pick<Step, 'durationSeconds' | 'ovenTempC'> {
+  if (!stored) return {}
+  const sameTime = parseStepDurationSeconds(text) === parseStepDurationSeconds(stored.text)
+  const sameOven = ovenDegrees(text) === ovenDegrees(stored.text)
+  return {
+    ...(sameTime && stored.durationSeconds ? { durationSeconds: stored.durationSeconds } : {}),
+    ...(sameOven && stored.ovenTempC != null ? { ovenTempC: stored.ovenTempC } : {}),
+  }
 }
 
 export interface FieldErrors {
@@ -59,6 +82,7 @@ export interface FieldErrors {
   ingredients?: string
   steps?: string
   general?: string
+  image?: string
 }
 
 export function buildPayload(
@@ -72,6 +96,7 @@ export function buildPayload(
   dietaryTags?: string[],
   foodTypeIds?: string[],
   times?: RecipeTimes,
+  images?: string[],
 ) {
   // When the form supplies times, emit ALL time/difficulty fields as explicit
   // `number | null` so an edit can CLEAR a previously-set value (null) and
@@ -105,6 +130,7 @@ export function buildPayload(
     // only an absent list means "leave unchanged".
     dietaryTags,
     foodTypeIds,
+    ...(images ? { images } : {}),
     ...timeFields,
     ingredients: ingredients
       .filter((i) => i.name.trim())
@@ -113,8 +139,12 @@ export function buildPayload(
         quantity: parseQuantity(i.quantity),
         unit: (i.unit as Unit) || null,
         presentation: i.presentation.trim() || undefined,
+        group: i.group,
+        note: i.note,
       })),
-    steps: steps.filter((s) => s.text.trim()).map((s) => ({ text: s.text.trim() })),
+    steps: steps
+      .filter((s) => s.text.trim())
+      .map((s) => ({ text: s.text.trim(), ...storedStepData(s) })),
   }
 }
 
@@ -154,6 +184,8 @@ function issueMessage(issue: Issue): { field: keyof FieldErrors; message: string
     case 'cookTimeMin':
     case 'totalTimeMin':
       return { field: 'general', message: 'Los tiempos van en minutos enteros.' }
+    case 'images':
+      return { field: 'image', message: 'El link de la foto tiene que empezar con https://' }
     default:
       return { field: 'general', message: 'Revisá los datos de la receta.' }
   }
@@ -239,6 +271,14 @@ export interface RecipeFormState {
   foodTypeIds: string[]
   dietaryTags: string[]
   visibility: 'private' | 'public'
+  /** The recipe's photos (links); the form edits the first one. */
+  images: string[]
+}
+
+/** The photo list with its first link replaced (or removed when blank), the rest kept. */
+export function withFirstImage(images: readonly string[], firstUrl: string): string[] {
+  const url = firstUrl.trim()
+  return url ? [url, ...images.slice(1)] : images.slice(1)
 }
 
 export function recipeToFormState(recipe: Recipe): RecipeFormState {
@@ -253,8 +293,10 @@ export function recipeToFormState(recipe: Recipe): RecipeFormState {
       quantity: ing.quantity != null ? String(ing.quantity) : '',
       unit: ing.unit ?? '',
       presentation: ing.presentation ?? '',
+      group: ing.group,
+      note: ing.note,
     })),
-    steps: recipe.steps.map((s) => ({ text: s.text })),
+    steps: recipe.steps.map((s) => ({ text: s.text, stored: s })),
     prepTimeMin: recipe.prepTimeMin != null ? String(recipe.prepTimeMin) : '',
     cookTimeMin: recipe.cookTimeMin != null ? String(recipe.cookTimeMin) : '',
     totalTimeMin:
@@ -265,6 +307,7 @@ export function recipeToFormState(recipe: Recipe): RecipeFormState {
     foodTypeIds: recipe.foodTypeIds ?? [],
     dietaryTags: recipe.dietaryTags ?? [],
     visibility: recipe.visibility ?? 'private',
+    images: recipe.images ?? [],
   }
 }
 

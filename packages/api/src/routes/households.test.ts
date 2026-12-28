@@ -513,6 +513,26 @@ describe('household diners', () => {
     )
   })
 
+  it('refuses allergens nobody recognises, on add and on update (400)', async () => {
+    vi.spyOn(householdRepository, 'canEditDiners').mockResolvedValue('yes')
+    const add = vi.spyOn(householdRepository, 'addDiner')
+    const update = vi.spyOn(householdRepository, 'updateDiner')
+    const typo = { ...sofi, allergens: ['pescadoo'] }
+    const res = await send('POST', '/diners', typo)
+    expect(res.status).toBe(400)
+    expect(((await res.json()) as { error: string }).error).toContain('pescadoo')
+    expect((await send('PUT', `/diners/${DINER}`, { allergens: ['pescadoo'] })).status).toBe(400)
+    expect(add).not.toHaveBeenCalled()
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('a rename-only update sends only the name, so allergens stay', async () => {
+    vi.spyOn(householdRepository, 'canEditDiners').mockResolvedValue('yes')
+    const update = vi.spyOn(householdRepository, 'updateDiner').mockResolvedValueOnce(saved)
+    expect((await send('PUT', `/diners/${DINER}`, { name: 'Sofía' })).status).toBe(200)
+    expect(update).toHaveBeenCalledWith(HH, DINER, { name: 'Sofía' })
+  })
+
   it('a viewer cannot change them (403); an outsider sees no household (404)', async () => {
     const access = vi.spyOn(householdRepository, 'canEditDiners')
     access.mockResolvedValue('no')

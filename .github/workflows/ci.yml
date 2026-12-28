@@ -73,7 +73,7 @@ jobs:
       - name: Build shared package
         run: pnpm --filter @recetario/shared build
 
-      - name: Run unit & integration tests
+      - name: Run unit tests (integration runs in the coverage job)
         id: tests
         run: |
           set -o pipefail
@@ -171,11 +171,11 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/recetario_test
 
-      - name: Generate API integration coverage (real DB)
+      # Blocking: a failing integration test or a coverage gap fails the CI Gate
+      - name: API integration tests + coverage (real DB)
         run: pnpm --filter @recetario/api test:integration-coverage
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/recetario_test
-        continue-on-error: true
 
       - name: Generate shared coverage
         run: pnpm --filter @recetario/shared test:coverage

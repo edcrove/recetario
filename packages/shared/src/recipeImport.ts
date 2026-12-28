@@ -6,6 +6,8 @@
  * when a page has no markup).
  */
 
+import { decodeHtmlEntities } from './htmlEntities.js'
+
 export interface ParsedRecipe {
   title?: string
   ingredients: string[]
@@ -183,7 +185,11 @@ export function parseRecipeFromHtml(html: string): ParsedRecipe | null {
     if (!raw) continue
     let json: unknown
     try {
-      json = JSON.parse(raw)
+      // Pages escape their text inside the JSON too ("man&iacute;"). Decoding each
+      // parsed string here does it exactly once, and it can't break the JSON.
+      json = JSON.parse(raw, (_key, value: unknown) =>
+        typeof value === 'string' ? decodeHtmlEntities(value) : value,
+      )
     } catch {
       continue
     }
@@ -214,12 +220,10 @@ export function parseRecipeFromHtml(html: string): ParsedRecipe | null {
 
 /** Strips tags/scripts/styles from HTML for the agent's text fallback. */
 export function htmlToText(html: string): string {
-  return html
+  const text = html
     .replace(/<script\b[^>]*>(?:[^<]|<(?!\/script[\s/>]))*<\/script(?=[\s/>])[^>]*>/gi, ' ')
     .replace(/<style\b[^>]*>(?:[^<]|<(?!\/style[\s/>]))*<\/style(?=[\s/>])[^>]*>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/\s+/g, ' ')
-    .trim()
+  // After the tags are gone, so an escaped "&lt;b&gt;" stays as text
+  return decodeHtmlEntities(text).replace(/\s+/g, ' ').trim()
 }

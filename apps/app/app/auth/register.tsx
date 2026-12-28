@@ -80,6 +80,7 @@ export default function RegisterScreen() {
           style={s.input}
           placeholder="Tu nombre"
           value={displayName}
+          maxLength={100}
           onChangeText={setDisplayName}
           autoCapitalize="words"
           autoComplete="name"

@@ -1,4 +1,6 @@
 import { lookup } from 'node:dns/promises'
+import dns, { type LookupAddress } from 'node:dns'
+import { Agent, fetch as undiciFetch } from 'undici'
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { parseRecipeFromHtml, htmlToText } from '@recetario/shared'
@@ -46,8 +48,13 @@ export function isPrivateIp(raw: string): boolean {
   const v4 = mappedV4(ip)
   if (v4) return isPrivateV4(v4)
   return (
-    ip === '::' ||
-    ip === '::1' ||
+    ip.startsWith('::') || // unspecified, loopback and IPv4-compatible (::7f00:1)
+    ip.startsWith('64:ff9b:') || // NAT64: reaches any IPv4, private ones included
+    ip.startsWith('2002:') || // 6to4: same
+    ip.startsWith('fec') || // site-local (deprecated, still routed internally)
+    ip.startsWith('fed') ||
+    ip.startsWith('fee') ||
+    ip.startsWith('fef') ||
     ip.startsWith('fc') ||
     ip.startsWith('fd') ||
     ip.startsWith('fe8') ||
@@ -92,14 +99,39 @@ async function resolvesPublicly(raw: string): Promise<boolean> {
 
 const MAX_REDIRECTS = 5
 
+type LookupCb = (err: Error | null, address: string | LookupAddress[], family?: number) => void
+
+/**
+ * DNS lookup for the actual connection: refuses if any address is private, so a
+ * name that answers a public IP to the check and a private one to the connection
+ * (DNS rebinding) is still refused. Same as packages/api/src/import/safe-fetch.ts.
+ */
+export function publicOnlyLookup(hostname: string, options: { all?: boolean }, cb: LookupCb): void {
+  dns.lookup(hostname, { ...options, all: true, verbatim: true }, (err, addrs) => {
+    if (err) return cb(err, [])
+    const list = addrs as LookupAddress[]
+    if (list.length === 0 || list.some((a) => isPrivateIp(a.address)))
+      return cb(new Error('Refusing to fetch: only public https URLs are allowed'), [])
+    if (options.all) return cb(null, list)
+    const first = list[0]!
+    cb(null, first.address, first.family)
+  })
+}
+
+const pinned = new Agent({ connect: { lookup: publicOnlyLookup as never } })
+
 /** Fetches with redirects followed by hand, re-validating every hop. */
-async function safeFetch(url: string, signal: AbortSignal): Promise<Response> {
+async function safeFetch(
+  url: string,
+  signal: AbortSignal,
+): Promise<Awaited<ReturnType<typeof undiciFetch>>> {
   let current = url
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!isSafeImportUrl(current) || !(await resolvesPublicly(current))) {
       throw new Error('Refusing to fetch: only public https URLs are allowed')
     }
-    const res = await fetch(current, {
+    const res = await undiciFetch(current, {
+      dispatcher: pinned,
       redirect: 'manual',
       signal,
       headers: { 'User-Agent': 'RecetarioBot/1.0', Accept: 'text/html' },
@@ -116,7 +148,7 @@ async function safeFetch(url: string, signal: AbortSignal): Promise<Response> {
 export function registerImportTools(server: McpServer) {
   server.tool(
     'fetchRecipePage',
-    "Fetch a recipe web page and extract its data. Returns { structured, cleanedText, sourceUrl }: 'structured' is the recipe parsed deterministically from the page's schema.org/JSON-LD markup (title, ingredients, steps, times, servings, nutrition) when present — prefer it. When the page has no markup, 'structured' is null and you read 'cleanedText' (the page's visible text) to extract the recipe yourself. Then call createRecipe with sourceUrl set to preserve provenance. Only fetches public https URLs.",
+    "Fetch a recipe web page and extract its data. Returns { structured, cleanedText, sourceUrl }: 'structured' is the recipe parsed deterministically from the page's schema.org/JSON-LD markup (title, ingredients, steps, times, servings, nutrition) when present — prefer it. When the page has no markup, 'structured' is null and you read 'cleanedText' (the page's visible text) to extract the recipe yourself. Then call createRecipe with sourceUrl set to preserve provenance, and images: [structured.imageUrl] when there is one so the dish shows its photo. Only fetches public https URLs.",
     { url: z.string().url().describe('Public https URL of the recipe page') },
     async ({ url }) => {
       if (!isSafeImportUrl(url)) {

@@ -271,11 +271,28 @@ export const householdRepository = {
   async updateDiner(
     householdId: string,
     dinerId: string,
-    fields: DinerFields,
+    fields: Partial<DinerFields>,
   ): Promise<HouseholdDiner | null> {
+    const set: Partial<ReturnType<typeof dinerValues>> = {}
+    if (fields.name !== undefined) set.name = fields.name
+    if (fields.allergens !== undefined) set.allergens = normalizeAllergens(fields.allergens)
+    if (fields.dietaryRestrictions !== undefined)
+      set.dietaryRestrictions = [...new Set(fields.dietaryRestrictions)]
+    if (Object.keys(set).length === 0) {
+      const [current] = await currentDb()
+        .select()
+        .from(schema.householdDiners)
+        .where(
+          and(
+            eq(schema.householdDiners.id, dinerId),
+            eq(schema.householdDiners.householdId, householdId),
+          ),
+        )
+      return current ? toDiner(current) : null
+    }
     const [row] = await currentDb()
       .update(schema.householdDiners)
-      .set(dinerValues(fields))
+      .set(set)
       .where(
         and(
           eq(schema.householdDiners.id, dinerId),

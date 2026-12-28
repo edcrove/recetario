@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { getWeekStart, addDays, formatDate, localIsoDate, dayTitle } from '../utils/weekMath'
+import {
+  getWeekStart,
+  addDays,
+  formatDate,
+  localIsoDate,
+  dayTitle,
+  weekRangeLabel,
+} from '../utils/weekMath'
 
 describe('getWeekStart', () => {
   it('returns Monday for a Monday', () => {
@@ -111,5 +118,14 @@ describe('dayTitle', () => {
   })
   it('is the plain date for any other day', () => {
     expect(dayTitle('2026-10-01', '2026-10-02')).toBe(formatDate('2026-10-01'))
+  })
+})
+
+describe('weekRangeLabel', () => {
+  it('one month: "14–20 dic"', () => {
+    expect(weekRangeLabel('2026-12-14')).toBe('14–20 dic')
+  })
+  it('two months: "28 dic – 3 ene"', () => {
+    expect(weekRangeLabel('2026-12-28')).toBe('28 dic – 3 ene')
   })
 })

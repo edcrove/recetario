@@ -384,3 +384,35 @@ describe('nutrition targets', () => {
     ).toBe(false)
   })
 })
+
+// Audit 2026-10-05: values past Postgres int4 used to reach the DB and fail as a 500
+describe('recipe numbers are bounded', () => {
+  const base = {
+    title: 'Pan',
+    servings: 4,
+    category: 'Cena',
+    ingredients: [{ name: 'harina', quantity: 1, unit: 'kg' }],
+    steps: [{ text: 'Amasar.' }],
+  }
+  it.each([
+    ['servings', { servings: 1_000_000 }],
+    ['minutes', { totalTimeMin: 3_000_000_000 }],
+    ['step seconds', { steps: [{ text: 'Leudar.', durationSeconds: 3_000_000_000 }] }],
+    ['oven above 600 °C', { steps: [{ text: 'Hornear.', ovenTempC: 5000 }] }],
+    [
+      'oven with decimals (stored as an integer)',
+      { steps: [{ text: 'Hornear.', ovenTempC: 180.5 }] },
+    ],
+  ])('rejects absurd %s', (_label, over) => {
+    expect(CreateRecipeSchema.safeParse({ ...base, ...over }).success).toBe(false)
+  })
+  it('accepts a long ferment and a pizza oven', () => {
+    expect(
+      CreateRecipeSchema.safeParse({
+        ...base,
+        totalTimeMin: 2880,
+        steps: [{ text: 'Hornear.', ovenTempC: 450, durationSeconds: 90 }],
+      }).success,
+    ).toBe(true)
+  })
+})

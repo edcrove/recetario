@@ -178,9 +178,13 @@ test.describe('API error paths (route interception)', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('Recipe detail: deep flows', () => {
-  test('unknown recipe id shows the not-found state', async ({ page }) => {
+  test('unknown recipe id shows the not-found state with a way home', async ({ page }) => {
     await page.goto('/recipe/00000000-0000-4000-8000-000000000000')
-    await expect(page.getByText('Receta no encontrada')).toBeVisible()
+    await expect(page.getByText(/No encontramos la receta/)).toBeVisible()
+    // Opened by link: no history, so the header offers home and so does the error
+    await expect(page.getByTestId('header-home')).toBeVisible()
+    await page.getByTestId('error-home').click()
+    await expect(page).toHaveURL(/\/$/)
   })
 
   test('servings stepper rescales ingredients and nutrition', async ({ page }) => {

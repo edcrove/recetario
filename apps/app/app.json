@@ -1,12 +1,17 @@
 {
   "expo": {
-    "name": "recetario",
+    "name": "Recetario",
     "slug": "recetario",
     "scheme": "recetario",
     "version": "1.0.0",
     "platforms": ["ios", "android", "web"],
     "assetBundlePatterns": ["**/*"],
-    "plugins": ["expo-router", "expo-secure-store"],
-    "userInterfaceStyle": "automatic"
+    "plugins": ["expo-router", "expo-secure-store", "expo-font"],
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./public/icon-192.png"
+    }
   }
 }

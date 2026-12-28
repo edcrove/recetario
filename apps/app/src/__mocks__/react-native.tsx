@@ -132,6 +132,7 @@ export const TouchableOpacity = ({
   testID,
   style: _style,
   activeOpacity: _ao,
+  accessibilityState: _as,
   ...rest
 }: {
   children?: React.ReactNode
@@ -140,6 +141,7 @@ export const TouchableOpacity = ({
   testID?: string
   style?: unknown
   activeOpacity?: number
+  accessibilityState?: unknown
 }) => (
   <button
     data-testid={testID}
@@ -173,3 +175,28 @@ export const Platform = {
   select: (obj: Record<string, unknown>) => obj.ios ?? obj.default,
 }
 export const useColorScheme = () => 'light' as const
+
+// Native-only chrome: nothing to render in jsdom
+export const StatusBar = () => null
+
+export const Image = ({
+  source,
+  testID,
+  style: _style,
+  resizeMode: _resizeMode,
+  onError,
+  accessibilityLabel,
+}: {
+  source?: { uri?: string }
+  testID?: string
+  style?: unknown
+  resizeMode?: string
+  onError?: () => void
+  accessibilityLabel?: string
+}) =>
+  React.createElement('img', {
+    'data-testid': testID,
+    src: source?.uri,
+    alt: accessibilityLabel,
+    onError,
+  })

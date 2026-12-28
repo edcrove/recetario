@@ -77,6 +77,7 @@ export function SaveToCollection({ recipeId }: { recipeId: string }) {
               placeholderTextColor={colors.inkSoft}
               style={s.input}
               value={newName}
+              maxLength={50}
               onChangeText={setNewName}
               placeholder="Nueva colección"
             />

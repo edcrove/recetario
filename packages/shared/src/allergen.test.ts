@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   ingredientHasAllergen,
   toAllergenKey,
+  toAllergenKeys,
   allergenLabel,
   normalizeAllergens,
   ALLERGENS,
@@ -27,7 +28,9 @@ describe('toAllergenKey / allergenLabel', () => {
     expect(toAllergenKey('Lácteos')).toBe('leche')
     expect(toAllergenKey('nueces')).toBe('frutos_secos')
     expect(toAllergenKey('Frutos secos')).toBe('frutos_secos')
-    expect(toAllergenKey('mariscos')).toBe('crustaceos')
+    // "mariscos" stands for two allergens: no single key (see toAllergenKeys)
+    expect(toAllergenKey('mariscos')).toBeNull()
+    expect(toAllergenKeys('mariscos')).toEqual(['crustaceos', 'moluscos'])
     expect(toAllergenKey('TACC')).toBe('gluten')
     expect(toAllergenKey('Gluten (TACC)')).toBe('gluten')
     expect(toAllergenKey('kiwi')).toBeNull()
@@ -127,5 +130,14 @@ describe('free-from labels and plural-only terms', () => {
     expect(has('Vainillas', 'gluten')).toBe(true)
     expect(has('vainillas trituradas', 'gluten')).toBe(true)
     expect(has('Vainilla', 'gluten')).toBe(false)
+  })
+})
+
+describe('ingredientHasAllergen cache', () => {
+  it('stays correct after evicting old entries', () => {
+    expect(ingredientHasAllergen('huevo', 'huevo')).toBe(true)
+    for (let i = 0; i < 10_100; i++) ingredientHasAllergen(`${i} g de arroz`, 'gluten')
+    expect(ingredientHasAllergen('huevo', 'huevo')).toBe(true)
+    expect(ingredientHasAllergen('arroz', 'huevo')).toBe(false)
   })
 })

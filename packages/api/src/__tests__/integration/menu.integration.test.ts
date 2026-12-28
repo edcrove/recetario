@@ -847,6 +847,16 @@ describe.skipIf(skip).sequential('Menu — default portions come from the profil
     expect(await planWithoutServings(token, '2031-01-07')).toBe(2)
   })
 
+  it('an account with no profile row at all (older accounts) also gets 2', async () => {
+    const { token } = await register(`sin-fila-${Date.now()}@example.com`)
+    const me = (await (
+      await app.request('/auth/me', { headers: { Authorization: `Bearer ${token}` } })
+    ).json()) as { id: string }
+    const { eq } = await import('drizzle-orm')
+    await getDb().delete(schema.userProfiles).where(eq(schema.userProfiles.userId, me.id))
+    expect(await planWithoutServings(token, '2031-01-09')).toBe(2)
+  })
+
   it('explicit servings still win', async () => {
     const { token } = await register(`explicito-${Date.now()}@example.com`)
     const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }

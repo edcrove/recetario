@@ -120,6 +120,17 @@ test.describe('Recipes: create via form', () => {
     )
   })
 
+  test('a photo that is not a link says what to fix', async ({ page }) => {
+    await page.goto('/recipe/new')
+    await page.getByPlaceholder('Nombre de la receta').fill('E2E Foto')
+    await page.getByPlaceholder('Ingrediente').first().fill('sal')
+    await page.getByPlaceholder('Paso 1').fill('Mezclar.')
+    await page.getByTestId('recipe-form-image').fill('foto.jpg')
+    await page.getByTestId('recipe-form-save').click()
+    await expect(page.getByText('El link de la foto tiene que empezar con https://')).toBeVisible()
+    await expect(page).toHaveURL(/\/recipe\/new/)
+  })
+
   test('creates a recipe and it appears in the list', async ({ page }) => {
     const recipeName = `E2E Receta ${Date.now()}`
 
@@ -309,6 +320,44 @@ test.describe('Recipes: edit keeps a total-only time', () => {
       ).json()) as { totalTimeMin: number | null }
       expect(recipe.totalTimeMin).toBe(45)
       await expect(page.getByText(/45 min/).first()).toBeVisible()
+    } finally {
+      await deleteRecipeViaApi(page, id)
+    }
+  })
+})
+
+test.describe('Recipes: edit keeps what the form does not show', () => {
+  test('groups, notes, step times and oven temperature survive an edit', async ({ page }) => {
+    const headers = await authHeaders(page)
+    const ingredients = [
+      { name: 'Sal', quantity: 5, unit: 'g' },
+      { name: 'Harina', quantity: 200, unit: 'g', group: 'Masa', note: 'tamizada' },
+    ]
+    const steps = [
+      { text: 'Mezclar.' },
+      { text: 'Hornear hasta dorar.', durationSeconds: 1500, ovenTempC: 200 },
+    ]
+    const { id } = await createRecipeViaApi(page, { ingredients, steps })
+    const stored = async () => {
+      const res = await page.request.get(`${API_URL}/v1/recipes/${id}`, { headers })
+      return (await res.json()) as { ingredients: object[]; steps: object[] }
+    }
+    try {
+      await page.goto(`/recipe/${id}/edit`)
+      await page.getByText('Guardar Cambios').click()
+      await expect(page.getByTestId('recipe-saved-banner')).toBeVisible()
+      const untouched = await stored()
+      expect(untouched.ingredients).toMatchObject(ingredients)
+      expect(untouched.steps).toMatchObject(steps)
+
+      await page.goto(`/recipe/${id}/edit`)
+      await page.getByTestId('ingredient-remove-0').click()
+      await page.getByLabel('Quitar paso').first().click()
+      await page.getByText('Guardar Cambios').click()
+      await expect(page.getByTestId('recipe-saved-banner')).toBeVisible()
+      const removed = await stored()
+      expect(removed.ingredients).toMatchObject([ingredients[1]!])
+      expect(removed.steps).toMatchObject([steps[1]!])
     } finally {
       await deleteRecipeViaApi(page, id)
     }
@@ -661,5 +710,102 @@ test('a quantity typed with a decimal comma is saved as written', async ({ page 
     expect(saved.ingredients[0]?.quantity).toBe(1.5)
   } finally {
     if (recipeId) await deleteRecipeViaApi(page, recipeId)
+  }
+})
+
+test.describe('Import from a link', () => {
+  test('Nueva receta offers the import, and a non-public link is refused with a reason', async ({
+    page,
+  }) => {
+    await page.goto('/recipe/new')
+    await page.getByTestId('new-recipe-import').click()
+    await expect(page).toHaveURL(/\/importar/)
+    await page.getByTestId('import-url').fill('http://localhost/receta')
+    await page.getByTestId('import-submit').click()
+    await expect(page.getByTestId('import-error')).toContainText('pública https://')
+  })
+})
+
+test.describe('Offline', () => {
+  test('a recipe opened before still shows without connection, with a notice', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/')
+    const card = page.locator('[data-testid^="recipe-card-"]').first()
+    await expect(card).toBeVisible()
+    const title = (await card.locator('[data-testid^="recipe-title-"]').textContent()) ?? ''
+    await card.click()
+    await expect(page.getByTestId('recipe-detail-cook')).toBeVisible()
+    await page.goBack()
+    await context.setOffline(true)
+    try {
+      await expect(page.getByTestId('offline-banner')).toBeVisible()
+      await page.locator('[data-testid^="recipe-card-"]').first().click()
+      // The home list stays mounted (hidden) under the detail: check the visible title
+      await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible()
+      await expect(page.getByTestId('recipe-detail-cook')).toBeVisible()
+    } finally {
+      await context.setOffline(false)
+    }
+    await expect(page.getByTestId('offline-banner')).toHaveCount(0)
+  })
+})
+
+test('a recipe whose photo fails to load shows its dish-type cover instead', async ({ page }) => {
+  await page.route('https://ejemplo.com/foto.jpg', (route) => route.abort())
+  const recipe = await createRecipeViaApi(page, { images: ['https://ejemplo.com/foto.jpg'] })
+  try {
+    await page.goto(`/recipe/${recipe.id}`)
+    await expect(page.getByTestId('recipe-cover-placeholder-hero')).toBeVisible()
+    await expect(page.getByTestId('recipe-cover-photo-hero')).toHaveCount(0)
+  } finally {
+    await deleteRecipeViaApi(page, recipe.id)
+  }
+})
+
+for (const [name, path, ready] of [
+  ['the detail', '', 'recipe-detail-cook'],
+  ['the edit form', '/edit', 'recipe-form-save'],
+] as const) {
+  test(`${name} of a recipe that failed to load recovers with Reintentar`, async ({ page }) => {
+    const recipe = await createRecipeViaApi(page)
+    let failing = true
+    await page.route(`**/v1/recipes/${recipe.id}`, (route) =>
+      failing && route.request().method() === 'GET'
+        ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+        : route.fallback(),
+    )
+    try {
+      await page.goto(`/recipe/${recipe.id}${path}`)
+      await expect(page.getByText(/No se pudo cargar la receta/)).toBeVisible({ timeout: 15000 })
+      failing = false
+      await page.getByTestId('error-retry').click()
+      await expect(page.getByTestId(ready)).toBeVisible()
+    } finally {
+      await deleteRecipeViaApi(page, recipe.id)
+    }
+  })
+}
+
+test('says when deleting a recipe fails, and keeps it open', async ({ page }) => {
+  const recipe = await createRecipeViaApi(page)
+  await page.route(`**/v1/recipes/${recipe.id}`, (route) =>
+    route.request().method() === 'DELETE'
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+      : route.fallback(),
+  )
+  try {
+    await page.goto(`/recipe/${recipe.id}`)
+    const messages: string[] = []
+    page.on('dialog', (d) => {
+      messages.push(d.message())
+      void d.accept()
+    })
+    await page.getByTestId('recipe-delete').click()
+    await expect.poll(() => messages.join('|')).toContain('No se pudo eliminar la receta.')
+    await expect(page.getByTestId('recipe-detail-cook')).toBeVisible()
+  } finally {
+    await deleteRecipeViaApi(page, recipe.id)
   }
 })

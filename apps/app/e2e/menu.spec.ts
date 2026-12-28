@@ -36,16 +36,22 @@ test.describe('Menu: navigation', () => {
 test.describe('Menu: add recipe to slot', () => {
   test('+ Agregar opens recipe picker', async ({ page }) => {
     await page.getByText('Menú Semanal').click()
-    await expect(page.getByText('+ Agregar').first()).toBeVisible()
-    await page.getByText('+ Agregar').first().click()
+    await expect(page.getByTestId(/^menu-add-/).first()).toBeVisible()
+    await page
+      .getByTestId(/^menu-add-/)
+      .first()
+      .click()
     // Recipe picker should open
     await expect(page.getByPlaceholder('Buscar receta...')).toBeVisible()
   })
 
   test('recipe picker has servings stepper', async ({ page }) => {
     await page.getByText('Menú Semanal').click()
-    await expect(page.getByText('+ Agregar').first()).toBeVisible()
-    await page.getByText('+ Agregar').first().click()
+    await expect(page.getByTestId(/^menu-add-/).first()).toBeVisible()
+    await page
+      .getByTestId(/^menu-add-/)
+      .first()
+      .click()
     // Pick screen: search input + servings stepper
     await expect(page.getByPlaceholder('Buscar receta...')).toBeVisible()
     await expect(page.getByText('Porciones:')).toBeVisible()
@@ -238,10 +244,10 @@ test.describe('Menu: shopping list', () => {
     await expect(page.getByText('Lista de Compras').first()).toBeAttached()
   })
 
-  test('shopping list from home shortcut works', async ({ page }) => {
-    await expect(page.getByText('🛒 Compras')).toBeVisible()
-    await page.getByText('🛒 Compras').click()
-    await expect(page.getByText('Lista de Compras').first()).toBeVisible()
+  test('shopping list from the bottom bar opens this week', async ({ page }) => {
+    await page.getByTestId('nav-shopping').click()
+    await expect(page).toHaveURL(/\/menu\/shopping-list/)
+    await expect(page.getByText(/Semana del/)).toBeVisible()
   })
 
   // Was "shows items or empty state", which could not fail. Items with real
@@ -250,5 +256,110 @@ test.describe('Menu: shopping list', () => {
     await page.goto('/menu/shopping-list?weekStart=2031-01-06')
     await expect(page.getByText('No hay ingredientes para esta semana')).toBeVisible()
     await expect(page.locator('[data-testid^="shopping-item-"]')).toHaveCount(0)
+  })
+})
+
+test.describe('Menu: a planned dish', () => {
+  const today = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
+  test('opens its recipe or cook mode from the planner, with its allergen warning', async ({
+    page,
+  }) => {
+    const headers = await authHeaders(page)
+    const day = today()
+    const recipe = await createRecipeViaApi(page, {
+      ingredients: [{ name: 'huevo', quantity: 2, unit: 'unit' }],
+    })
+    await page.request.patch(`${API_URL}/auth/profile`, { headers, data: { allergens: ['huevo'] } })
+    await page.request.post(`${API_URL}/v1/menu`, {
+      headers,
+      data: { date: day, slot: 'Cena', recipeId: recipe.id, servings: 2 },
+    })
+    const chip = page.getByTestId(`menu-entry-${day}-Cena-${recipe.id}`)
+    try {
+      await page.goto('/menu')
+      await chip.click()
+      await expect(page.getByTestId('allergen-badge').last()).toContainText('Huevo')
+      await page.getByTestId('menu-modal-view').click()
+      await expect(page).toHaveURL(new RegExp(`/recipe/${recipe.id}$`))
+
+      await page.goto('/menu')
+      await chip.click()
+      await page.getByTestId('menu-modal-cook').click()
+      await expect(page).toHaveURL(new RegExp(`/recipe/${recipe.id}/cook`))
+      await expect(page.getByText('Paso único.')).toBeVisible()
+    } finally {
+      await page.request.patch(`${API_URL}/auth/profile`, { headers, data: { allergens: [] } })
+      await page.request.delete(`${API_URL}/v1/menu/${day}/Cena/${recipe.id}`, { headers })
+      await deleteRecipeViaApi(page, recipe.id)
+    }
+  })
+
+  test('says when marking it cooked fails, and keeps it planned', async ({ page }) => {
+    const headers = await authHeaders(page)
+    const day = today()
+    const recipe = await createRecipeViaApi(page)
+    await page.request.post(`${API_URL}/v1/menu`, {
+      headers,
+      data: { date: day, slot: 'Cena', recipeId: recipe.id, servings: 2 },
+    })
+    await page.route(`**/v1/menu/${day}/Cena/${recipe.id}**`, (route) =>
+      route.request().method() === 'PATCH'
+        ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+        : route.fallback(),
+    )
+    try {
+      await page.goto('/menu')
+      await page.getByTestId(`menu-entry-${day}-Cena-${recipe.id}`).click()
+      const alert = page.waitForEvent('dialog')
+      await page.getByTestId('menu-modal-status-cooked').click({ noWaitAfter: true })
+      const dialog = await alert
+      expect(dialog.message()).toContain('No se pudo actualizar el estado.')
+      await dialog.accept()
+      await expect(page.getByTestId('menu-modal-status-cooked')).toBeVisible()
+    } finally {
+      await page.request.delete(`${API_URL}/v1/menu/${day}/Cena/${recipe.id}`, { headers })
+      await deleteRecipeViaApi(page, recipe.id)
+    }
+  })
+
+  test('"Ir a esta semana" returns from another week', async ({ page }) => {
+    await page.goto('/menu')
+    const label = page.getByTestId('menu-week-label')
+    const current = (await label.textContent()) ?? ''
+    await expect(page.getByTestId('menu-this-week')).toHaveCount(0)
+    await page.getByText('Siguiente ›').click()
+    await expect(label).not.toHaveText(current)
+    await page.getByTestId('menu-this-week').click()
+    await expect(label).toHaveText(current)
+  })
+
+  test("says the household's allergies are unchecked when they could not load", async ({
+    page,
+  }) => {
+    const headers = await authHeaders(page)
+    const recipe = await createRecipeViaApi(page, {
+      ingredients: [{ name: 'huevo', quantity: 2, unit: 'unit' }],
+    })
+    await page.request.patch(`${API_URL}/auth/profile`, { headers, data: { allergens: ['huevo'] } })
+    await page.route('**/v1/households/mine', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+    )
+    try {
+      await page.goto('/')
+      await page.getByPlaceholder(/buscar recetas/i).fill(recipe.title)
+      const badge = page
+        .getByTestId(`recipe-card-${recipe.id}`)
+        .getByTestId('allergen-badge-unchecked')
+      await expect(badge).toContainText('Alergias del hogar sin revisar', { timeout: 15000 })
+      // What is known already is still said
+      await expect(badge).toContainText('Huevo')
+    } finally {
+      await page.request.patch(`${API_URL}/auth/profile`, { headers, data: { allergens: [] } })
+      await deleteRecipeViaApi(page, recipe.id)
+    }
   })
 })

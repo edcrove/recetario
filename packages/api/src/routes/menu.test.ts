@@ -96,6 +96,9 @@ afterAll(() => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // clearAllMocks keeps implementations: the viewer block's `true` would leak
+  // into whichever test runs next in a shuffled order
+  mockIsViewer.mockResolvedValue(false)
 })
 
 describe('POST /v1/menu', () => {

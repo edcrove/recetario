@@ -28,7 +28,7 @@ vi.mock('../api/client', () => ({
   },
 }))
 vi.mock('expo-router', () => ({
-  useRouter: () => ({ push: vi.fn(), back: mockBack, replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), back: mockBack, replace: vi.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => params.current,
 }))
 vi.mock('../utils/platformAlert', () => ({ notify: mockNotify }))

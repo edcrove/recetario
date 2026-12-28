@@ -49,6 +49,17 @@ export const HouseholdDinerInputSchema = z.object({
 })
 export type HouseholdDinerInput = z.input<typeof HouseholdDinerInputSchema>
 
+/**
+ * PUT body: only the fields sent change, so renaming a diner never erases the
+ * allergens or diets that the caller left out.
+ */
+export const HouseholdDinerUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+  allergens: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
+  dietaryRestrictions: z.array(DietaryTagSchema).max(10).optional(),
+})
+export type HouseholdDinerUpdate = z.infer<typeof HouseholdDinerUpdateSchema>
+
 export const HouseholdSchema = z.object({
   id: z.uuid(),
   name: z.string(),

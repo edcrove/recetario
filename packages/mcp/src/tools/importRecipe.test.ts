@@ -1,9 +1,57 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-const { mockLookup } = vi.hoisted(() => ({ mockLookup: vi.fn() }))
+const { mockLookup, mockDnsLookup } = vi.hoisted(() => ({
+  mockLookup: vi.fn(),
+  mockDnsLookup: vi.fn(),
+}))
 vi.mock('node:dns/promises', () => ({ lookup: mockLookup }))
+vi.mock('node:dns', () => ({ default: { lookup: mockDnsLookup } }))
+// The request goes through undici's fetch with a pinned-lookup Agent; route it to
+// the global fetch the tests stub
+vi.mock('undici', () => ({
+  Agent: class {},
+  fetch: (...args: Parameters<typeof fetch>) => globalThis.fetch(...args),
+}))
 
 import { createMcpServer } from '../index.js'
-import { registerImportTools, isSafeImportUrl, isPrivateIp } from './importRecipe.js'
+import {
+  registerImportTools,
+  isSafeImportUrl,
+  isPrivateIp,
+  publicOnlyLookup,
+} from './importRecipe.js'
+
+describe('publicOnlyLookup (the lookup the connection itself uses)', () => {
+  const run = (options: { all?: boolean }) =>
+    new Promise<{ err: Error | null; address: unknown; family?: number }>((resolve) =>
+      publicOnlyLookup('x.com', options, (err, address, family) =>
+        resolve({ err, address, family }),
+      ),
+    )
+  const answer = (err: Error | null, addrs: { address: string; family: number }[]) =>
+    mockDnsLookup.mockImplementation((_h, _o, cb) => cb(err, addrs))
+
+  it('passes public addresses through, one or all', async () => {
+    answer(null, [{ address: '93.184.216.34', family: 4 }])
+    expect(await run({})).toMatchObject({ err: null, address: '93.184.216.34', family: 4 })
+    expect((await run({ all: true })).address).toEqual([{ address: '93.184.216.34', family: 4 }])
+  })
+  it('refuses a rebinding answer with a private address', async () => {
+    answer(null, [{ address: '169.254.169.254', family: 4 }])
+    expect((await run({})).err?.message).toMatch(/public https/)
+  })
+  it('refuses an empty answer and passes DNS errors on', async () => {
+    answer(null, [])
+    expect((await run({})).err).toBeInstanceOf(Error)
+    answer(new Error('ENOTFOUND'), [])
+    expect((await run({})).err?.message).toBe('ENOTFOUND')
+  })
+})
+
+describe('isPrivateIp: IPv6 forms that embed or reach private IPv4', () => {
+  it.each(['::7f00:1', '64:ff9b::a9fe:a9fe', '2002:a9fe:a9fe::', 'fec0::1', '::'])('%s', (ip) => {
+    expect(isPrivateIp(ip)).toBe(true)
+  })
+})
 
 function getToolHandler(server: ReturnType<typeof createMcpServer>, name: string) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -84,7 +132,8 @@ describe('isPrivateIp', () => {
       expect(isPrivateIp(ip)).toBe(true)
     expect(isPrivateIp('2606:4700::1111')).toBe(false)
     expect(isPrivateIp('::ffff:5db8:d822')).toBe(false)
-    expect(isPrivateIp('::ffff:zz')).toBe(false)
+    // A malformed v6 starting with :: is refused (fail closed)
+    expect(isPrivateIp('::ffff:zz')).toBe(true)
   })
 })
 

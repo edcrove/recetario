@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
+  StatusBar,
   ActivityIndicator,
   Modal,
   TextInput,
@@ -14,6 +15,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../src/api/client'
 import { ErrorState } from '../../../src/components/ErrorState'
 import { useCookTimers, formatTime } from '../../../src/hooks/useStepTimer'
+import { AllergenWarning } from '../../../src/components/AllergenWarning'
+import { stepTimerSeconds } from '../../../src/utils/stepTime'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { IngredientChecklist } from '../../../src/components/IngredientChecklist'
 import {
@@ -25,10 +28,12 @@ import {
 import { addFinishedStep, cookModeNav, dismissFinishedStep } from '../../../src/utils/cookModeNav'
 import { confirmAsync, notify } from '../../../src/utils/platformAlert'
 import type { DisplayMode } from '../../../src/utils/displayIngredient'
-import { useThemeColors, fonts, type ThemeColors } from '../../../src/theme/tokens'
+import { darkColors, fonts, type ThemeColors } from '../../../src/theme/tokens'
 
 export default function CookModeScreen() {
-  const colors = useThemeColors()
+  // Cook mode is warm-black in both themes: readable from a distance, easy on
+  // the eyes in a dim kitchen (Cocina cálida spec)
+  const colors = darkColors
   const s = makeStyles(colors)
   const params = useLocalSearchParams<{ id: string; servings?: string; mode?: string }>()
   const id = params.id
@@ -45,7 +50,7 @@ export default function CookModeScreen() {
   const {
     data: recipe,
     isLoading,
-    error,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey: ['recipe', id],
@@ -117,10 +122,9 @@ export default function CookModeScreen() {
   }, [])
 
   const timers = useCookTimers(handleTimerComplete)
-  const { secondsLeft, isRunning, started } = timers.view(
-    stepIndex,
-    current?.durationSeconds ?? null,
-  )
+  // A step's own duration, else the time its text names ("hornear 25 minutos")
+  const stepSeconds = current ? stepTimerSeconds(current) : null
+  const { secondsLeft, isRunning, started } = timers.view(stepIndex, stepSeconds)
   const otherRunning = timers.running.filter((t) => t.step !== stepIndex)
 
   async function requestExit() {
@@ -145,7 +149,7 @@ export default function CookModeScreen() {
     )
 
   // Not "Esta receta no tiene pasos": that would be wrong when the load failed
-  if (error)
+  if (isLoadingError)
     return <ErrorState message="No se pudo cargar la receta." onRetry={() => void refetch()} />
 
   const total = steps.length
@@ -172,6 +176,8 @@ export default function CookModeScreen() {
 
   return (
     <SafeAreaView style={s.container}>
+      {/* Light icons over the always-dark cook screen */}
+      <StatusBar barStyle="light-content" />
       <View style={s.topBar}>
         <TouchableOpacity
           testID="cook-exit"
@@ -270,18 +276,28 @@ export default function CookModeScreen() {
         ))}
       </View>
 
+      {/* Same allergy notice as the recipe screen, on both tabs: cooks often only open this one */}
+      {recipe && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <AllergenWarning recipe={recipe} />
+        </View>
+      )}
+
       {tab === 'ingredients' ? (
-        <IngredientChecklist
-          ingredients={recipe?.ingredients ?? []}
-          baseServings={recipe?.servings ?? 1}
-          targetServings={targetServings ?? 1}
-          mode={mode}
-        />
+        <View style={{ flex: 1 }}>
+          <IngredientChecklist
+            ingredients={recipe?.ingredients ?? []}
+            baseServings={recipe?.servings ?? 1}
+            targetServings={targetServings ?? 1}
+            mode={mode}
+            colors={colors}
+          />
+        </View>
       ) : (
         <View style={s.body}>
           <Text style={s.stepText}>{current?.text}</Text>
 
-          {current?.durationSeconds != null && (
+          {stepSeconds != null && (
             <View style={s.timerRow}>
               <Text testID="cook-timer" style={[s.timerChip, secondsLeft === 0 && s.timerChipDone]}>
                 {formatTime(secondsLeft)}
@@ -289,7 +305,7 @@ export default function CookModeScreen() {
               <TouchableOpacity
                 testID="cook-timer-toggle"
                 style={s.timerBtn}
-                onPress={() => timers.toggle(stepIndex, current.durationSeconds ?? null)}
+                onPress={() => timers.toggle(stepIndex, stepSeconds)}
               >
                 <Text style={s.timerBtnText}>
                   {isRunning ? 'Pausar' : started ? 'Reanudar' : 'Iniciar'}
@@ -328,7 +344,12 @@ export default function CookModeScreen() {
       </View>
 
       {/* Rating modal shown after finishing */}
-      <Modal visible={showRating} transparent animationType="slide">
+      <Modal
+        visible={showRating}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowRating(false)}
+      >
         <View style={s.modalOverlay}>
           <View style={s.modalCard}>
             <Text style={s.modalTitle}>¿Cómo salió?</Text>
@@ -336,7 +357,15 @@ export default function CookModeScreen() {
 
             <View style={s.stars}>
               {[1, 2, 3, 4, 5].map((star) => (
-                <TouchableOpacity key={star} onPress={() => setRating(star)}>
+                <TouchableOpacity
+                  key={star}
+                  testID={`cook-rating-star-${star}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${star} de 5`}
+                  accessibilityState={{ selected: rating === star }}
+                  style={s.starBtn}
+                  onPress={() => setRating(star)}
+                >
                   <Text style={[s.star, rating !== null && star <= rating && s.starActive]}>★</Text>
                 </TouchableOpacity>
               ))}
@@ -347,6 +376,7 @@ export default function CookModeScreen() {
               style={s.noteInput}
               placeholder="Agregar nota (opcional)"
               value={ratingNote}
+              maxLength={1000}
               onChangeText={setRatingNote}
               multiline
             />
@@ -368,7 +398,16 @@ export default function CookModeScreen() {
               disabled={logSessionMutation.isPending}
               onPress={() => logSessionMutation.mutate(false)}
             >
-              <Text style={s.skipText}>Omitir</Text>
+              <Text style={s.skipText}>Terminar sin calificar</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              testID="cook-rating-back"
+              style={s.skipBtn}
+              disabled={logSessionMutation.isPending}
+              onPress={() => setShowRating(false)}
+            >
+              <Text style={s.skipText}>Seguir cocinando</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -451,7 +490,7 @@ const makeStyles = (c: ThemeColors) =>
     tabBtnActive: { borderBottomColor: c.terracotta },
     tabBtnText: { fontSize: 14, fontWeight: '600', color: c.inkSoft },
     tabBtnTextActive: { color: c.terracotta },
-    stepText: { fontSize: 22, lineHeight: 34, color: c.ink },
+    stepText: { fontFamily: fonts.display, fontSize: 30, lineHeight: 40, color: c.ink },
     timerRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -467,8 +506,11 @@ const makeStyles = (c: ThemeColors) =>
     },
     timerChipDone: { color: c.danger },
     timerBtn: {
-      paddingHorizontal: 12,
-      paddingVertical: 6,
+      paddingHorizontal: 16,
+      minHeight: 44,
+      minWidth: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
       backgroundColor: c.sand,
       borderRadius: 8,
     },
@@ -510,11 +552,12 @@ const makeStyles = (c: ThemeColors) =>
     },
     modalSub: { fontSize: 14, color: c.inkSoft, textAlign: 'center', marginBottom: 20 },
     stars: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 20 },
-    star: { fontSize: 40, color: c.line },
+    starBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    star: { fontSize: 40, color: c.inkSoft },
     starActive: { color: c.warning },
     noteInput: {
       borderWidth: 1,
-      borderColor: c.line,
+      borderColor: c.inkSoft,
       borderRadius: 10,
       padding: 12,
       fontSize: 15,
@@ -533,6 +576,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     modalBtnDisabled: { opacity: 0.6 },
     modalBtnText: { color: c.surface, fontSize: 16, fontWeight: '700' },
-    skipBtn: { alignItems: 'center', paddingVertical: 8 },
+    skipBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
     skipText: { color: c.inkSoft, fontSize: 14 },
   })

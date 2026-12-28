@@ -175,9 +175,10 @@ describe('RecipeDetailScreen', () => {
     expect(await screen.findByText(/ml/)).toBeInTheDocument()
   })
 
-  it('shows Iniciar cocina button when steps are present', async () => {
+  it('one Cocinar button, always in reach, when steps are present', async () => {
     wrap(<RecipeDetailScreen />)
-    expect(await screen.findByText('Iniciar cocina')).toBeInTheDocument()
+    expect(await screen.findByTestId('recipe-detail-cook')).toHaveTextContent(/Cocinar/)
+    expect(screen.queryByText('Iniciar cocina')).toBeNull()
   })
 
   it('shows Editar link', async () => {

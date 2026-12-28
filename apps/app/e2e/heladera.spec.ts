@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures'
 import { API_URL } from './env'
+import { authHeaders, createRecipeViaApi, deleteRecipeViaApi } from './api'
 
 // ¿Qué hay en la heladera? story 3: type/pick what you have → "Podés cocinar ya"
 // and "Te falta poco"; the "Tu semana" tab lists the planned week's gap and
@@ -163,13 +164,11 @@ test('buying what a planned meal lacks makes it cookable in Tu semana right away
     await expect(meal).toContainText(`falta: ${missing}`)
 
     // In-app (no reload, so the cache is what's on screen): buy it, come back
-    await page.getByText('‹ Volver').click()
-    await page.getByTestId('home-profile-button').click()
-    await page.getByText('Despensa').click()
+    await page.getByTestId('nav-pantry').click()
     await page.getByTestId('pantry-new-name').fill(missing)
     await page.getByTestId('pantry-add').click()
     await expect(page.locator('[data-testid^="pantry-item-"]', { hasText: missing })).toBeVisible()
-    await page.getByText('‹ Volver').click()
+    await page.getByTestId('nav-recipes').click()
     await page.getByTestId('home-heladera-button').click()
     await page.getByTestId('heladera-tab-semana').click()
     await expect(meal).toContainText('Cocinable')
@@ -184,4 +183,64 @@ test('buying what a planned meal lacks makes it cookable in Tu semana right away
       await page.request.delete(`${API_URL}/v1/pantry/${i.id}`, { headers })
     await page.request.delete(`${API_URL}/v1/recipes/${recipeId}`, { headers })
   }
+})
+
+test("a suggestion says who can't eat it, and opens its recipe", async ({ page }) => {
+  const headers = await authHeaders(page)
+  const typed = `zz${Math.random().toString(36).slice(2, 7)}arroz`
+  const recipe = await createRecipeViaApi(page, {
+    ingredients: [
+      { name: typed, quantity: 1, unit: 'unit' },
+      { name: 'huevo', quantity: 1, unit: 'unit' },
+    ],
+  })
+  await page.request.patch(`${API_URL}/auth/profile`, {
+    headers,
+    data: { allergens: ['huevo'], dietaryRestrictions: ['vegano'] },
+  })
+  try {
+    await page.goto('/heladera')
+    await page.getByTestId('heladera-input').fill(typed)
+    await page.getByTestId('heladera-add').click()
+    const conflict = page.getByTestId(`heladera-conflict-${recipe.id}`)
+    await expect(conflict).toContainText('Huevo')
+    await expect(conflict).toContainText('no apta Vegano')
+    await page.getByTestId(`heladera-recipe-${recipe.id}`).click()
+    await expect(page).toHaveURL(new RegExp(`/recipe/${recipe.id}`))
+    await expect(page.getByTestId('recipe-detail-cook')).toBeVisible()
+  } finally {
+    await page.request.patch(`${API_URL}/auth/profile`, {
+      headers,
+      data: { allergens: [], dietaryRestrictions: [] },
+    })
+    await deleteRecipeViaApi(page, recipe.id)
+  }
+})
+
+test('failed suggestions and a failed week each say so, and Reintentar recovers', async ({
+  page,
+}) => {
+  let failing = true
+  const fail = (route: import('@playwright/test').Route) =>
+    failing
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+      : route.fallback()
+  await page.route('**/v1/suggestions/**', fail)
+  await page.route('**/v1/menu/missing-ingredients*', fail)
+  await page.goto('/heladera')
+  await page.getByTestId('heladera-input').fill('zzznadaconesto')
+  await page.getByTestId('heladera-add').click()
+  await expect(page.getByText('No se pudieron cargar las sugerencias.')).toBeVisible({
+    timeout: 15000,
+  })
+  failing = false
+  await page.getByTestId('error-retry').click()
+  await expect(page.getByText('Con eso no encontré recetas. Probá agregar algo más.')).toBeVisible()
+
+  failing = true
+  await page.getByTestId('heladera-tab-semana').click()
+  await expect(page.getByText('No se pudo cargar tu semana.')).toBeVisible({ timeout: 15000 })
+  failing = false
+  await page.getByTestId('error-retry').click()
+  await expect(page.getByText('No se pudo cargar tu semana.')).toHaveCount(0)
 })

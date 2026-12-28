@@ -13,6 +13,8 @@ import { taxonomyRoute } from './routes/taxonomy.js'
 import { ingredientsRoute } from './routes/ingredients.js'
 import { pantryRoute } from './routes/pantry.js'
 import { suggestionsRoute } from './routes/suggestions.js'
+import { exportRoute } from './routes/export.js'
+import { importRoute } from './routes/import.js'
 import { configRoute } from './routes/config.js'
 import { HTTPException } from 'hono/http-exception'
 import { assertProductionConfig } from './config/production.js'
@@ -88,6 +90,7 @@ app.onError((err, c) => {
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 
 app.route('/', healthRoute)
+app.route('/v1', importRoute)
 app.route('/v1', recipesRoute)
 app.route('/v1', menuRoute)
 app.route('/auth', authRoute)
@@ -99,6 +102,7 @@ app.route('/v1', ingredientsRoute)
 app.route('/v1', pantryRoute)
 app.route('/v1', suggestionsRoute)
 app.route('/v1/config', configRoute)
+app.route('/v1', exportRoute)
 
 app.doc('/openapi.json', {
   openapi: '3.1.0',

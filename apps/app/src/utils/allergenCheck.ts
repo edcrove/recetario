@@ -50,3 +50,48 @@ export function checkAllergens(
 
   return { matchedAllergens, unmetDietary, unverifiedDietary }
 }
+
+export interface ConflictSummary {
+  /** "Huevo (Sofi), Maní" — empty when nothing conflicts. */
+  text: string
+  /** True when an allergen matched (⚠️); false when only a diet is unmet (🚫). */
+  hasAllergen: boolean
+  /** Spoken version for screen readers. */
+  accessibilityLabel: string
+}
+
+/**
+ * One-line summary of what a recipe conflicts with and for whom, for compact
+ * places (menu chips, picker rows). `forWhom(restriction)` returns the people
+ * it is for ("vos" alone is left unsaid).
+ */
+export function conflictSummary(
+  recipe: Pick<Recipe, 'ingredients' | 'dietaryTags'>,
+  profile: DietaryProfile | undefined,
+  forWhom: (restriction: string) => string[],
+  allergenName: (allergen: string) => string,
+): ConflictSummary {
+  const { matchedAllergens, unmetDietary } = checkAllergens(recipe, profile)
+  const who = (r: string) => {
+    const people = forWhom(r)
+    return people.length > 0 && people.join() !== 'vos' ? ` (${people.join(', ')})` : ''
+  }
+  const allergens = matchedAllergens.map((a) => `${allergenName(a)}${who(a)}`)
+  // Only labelled diets can be unmet (keto/paleo are never auto-checked).
+  /* v8 ignore start */
+  const dietName = (d: string) => DIETARY_LABELS[d] ?? d
+  /* v8 ignore stop */
+  const diets = unmetDietary.map((d) => `no apta ${dietName(d)}${who(d)}`)
+  const text = [...allergens, ...diets].join(', ')
+  const spoken = [
+    allergens.length > 0 ? `Contiene ${allergens.join(', ')}` : '',
+    diets.length > 0 ? diets.join(', ') : '',
+  ]
+    .filter(Boolean)
+    .join('. ')
+  return {
+    text,
+    hasAllergen: allergens.length > 0,
+    accessibilityLabel: spoken ? `Atención: ${spoken}` : '',
+  }
+}

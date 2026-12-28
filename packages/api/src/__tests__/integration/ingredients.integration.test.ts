@@ -166,7 +166,9 @@ describe.skipIf(skip).sequential('Ingredient unification integration', () => {
           category: 'Cena',
           ingredients: [
             { name: 'Alga nori', quantity: 1, unit: 'unit' },
+            { name: 'Wasabi', quantity: 1, unit: 'unit' },
             { name: 'Picado', quantity: 1, unit: 'unit' },
+            ...(title === 'Sushi A' ? [{ name: 'Gari', quantity: 1, unit: 'unit' }] : []),
           ],
           steps: [{ text: 'Armar.' }],
         }),
@@ -177,6 +179,9 @@ describe.skipIf(skip).sequential('Ingredient unification integration', () => {
     const nori = list.find((i) => i.normalized === 'alga nori')
     expect(nori).toBeDefined()
     expect(nori!.count).toBe(2)
+    // Most frequent first; equal counts in alphabetical order
+    const mine = list.filter((i) => ['alga nori', 'wasabi', 'gari'].includes(i.normalized))
+    expect(mine.map((i) => i.normalized)).toEqual(['alga nori', 'wasabi', 'gari'])
     // A seeded canonical (e.g. tomate) must NOT appear as unmatched.
     expect(list.some((i) => i.normalized === 'tomate')).toBe(false)
     // The all-presentation name normalized to empty and was dropped.

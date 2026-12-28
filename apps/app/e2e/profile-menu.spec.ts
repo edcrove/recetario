@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { test, expect } from './fixtures'
 import { API_URL } from './env'
+import { authHeaders, createRecipeViaApi, deleteRecipeViaApi } from './api'
 
 /**
  * Profile menu (UserMenu component) and satellite screens:
@@ -807,5 +809,58 @@ test.describe('Profile time zone', () => {
           ).timezone,
       )
       .toBe('America/Montevideo')
+  })
+})
+
+test.describe('Profile: a copy of your data', () => {
+  test('downloads a JSON file with your recipes', async ({ page }) => {
+    const recipe = await createRecipeViaApi(page)
+    try {
+      await page.goto('/profile')
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByTestId('profile-export').click(),
+      ])
+      expect(download.suggestedFilename()).toMatch(/^recetario-\d{4}-\d{2}-\d{2}\.json$/)
+      const copy = JSON.parse(readFileSync(await download.path(), 'utf8')) as {
+        recipes: { title: string }[]
+      }
+      expect(copy.recipes.map((r) => r.title)).toContain(recipe.title)
+    } finally {
+      await deleteRecipeViaApi(page, recipe.id)
+    }
+  })
+
+  test('says when the copy could not be prepared', async ({ page }) => {
+    await page.route('**/v1/export', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+    )
+    await page.goto('/profile')
+    const alert = page.waitForEvent('dialog')
+    await page.getByTestId('profile-export').click({ noWaitAfter: true })
+    const dialog = await alert
+    expect(dialog.message()).toContain('No se pudo descargar la copia')
+    await dialog.accept()
+    await expect(page.getByTestId('profile-export')).toContainText('Descargar una copia')
+  })
+
+  test('a profile change that fails says so and goes back to what is saved', async ({ page }) => {
+    const headers = await authHeaders(page)
+    await page.request.patch(`${API_URL}/auth/profile`, { headers, data: { allergens: [] } })
+    await page.route('**/auth/profile', (route) =>
+      route.request().method() === 'PATCH'
+        ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+        : route.fallback(),
+    )
+    await page.goto('/profile')
+    const alert = page.waitForEvent('dialog')
+    await page.getByTestId('allergen-chip-huevo').click({ noWaitAfter: true })
+    const dialog = await alert
+    expect(dialog.message()).toContain('No se pudo guardar el perfil')
+    await dialog.accept()
+    const saved = (await (
+      await page.request.get(`${API_URL}/auth/profile`, { headers })
+    ).json()) as { allergens: string[] }
+    expect(saved.allergens).toEqual([])
   })
 })

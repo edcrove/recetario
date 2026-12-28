@@ -54,6 +54,27 @@ describe('createRecipe tool', () => {
     expect(parse('https://ejemplo.com/receta').success).toBe(true)
   })
 
+  it('accepts photo links (https only) and sends them on', async () => {
+    const server = createMcpServer()
+    registerCreateRecipe(server, createApiClient())
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tool = (server as any)._registeredTools['createRecipe'] as {
+      inputSchema: { safeParse: (v: unknown) => { success: boolean } }
+    }
+    expect(tool.inputSchema.safeParse({ ...validInput, images: ['javascript:x'] }).success).toBe(
+      false,
+    )
+    expect(
+      tool.inputSchema.safeParse({ ...validInput, images: ['https://x.test/a.jpg'] }).success,
+    ).toBe(true)
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) })
+    vi.stubGlobal('fetch', mockFetch)
+    const handler = getToolHandler(server, 'createRecipe')
+    await handler({ ...validInput, images: ['https://x.test/a.jpg'] }, {})
+    const body = JSON.parse((mockFetch.mock.calls[0] as [string, RequestInit])[1].body as string)
+    expect(body.images).toEqual(['https://x.test/a.jpg'])
+  })
+
   it('calls POST /v1/recipes with valid data', async () => {
     const mockRecipe = { id: 'abc123', ...validInput }
     const mockFetch = vi.fn().mockResolvedValue({

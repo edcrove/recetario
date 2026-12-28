@@ -61,6 +61,15 @@ describe('AuthProvider query cache', () => {
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0)
   })
 
+  it('signOut removes the saved offline copy at once, not a second later', async () => {
+    const { result } = await signedIn()
+    window.localStorage.setItem('recetario-offline-cache', '{"recipes":"Receta de A"}')
+
+    await act(() => result.current.signOut())
+
+    expect(window.localStorage.getItem('recetario-offline-cache')).toBeNull()
+  })
+
   it('signIn starts the new session with an empty cache', async () => {
     const { result } = renderHook(() => useAuth(), { wrapper })
     await waitFor(() => expect(result.current.isLoading).toBe(false))
