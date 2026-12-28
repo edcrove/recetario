@@ -90,11 +90,68 @@ describe('parseStepDurationSeconds', () => {
     expect(parseStepDurationSeconds('Hornear 20 minutos y girar a los 10 minutos')).toBe(1200)
     expect(parseStepDurationSeconds('Hervir 5 min, después 2 horas de reposo')).toBe(300)
   })
+
+  it.each([
+    ['Hornear 1 hora, 30 minutos', 5400],
+    ['Hornear 1 hora, 30 minutos a 180 grados.', 5400],
+    ['Hornear 1 hora, y 30 minutos', 5400],
+    ['Hornear 1h, 30 min hasta dorar', 5400],
+    ['Hornear una hora, treinta minutos', 5400],
+    ['Hornear una hora y treinta y cinco minutos', 5700],
+    ['Bake for 1 hour, 30 minutes', 5400],
+    ['Bake for 1 hour and 30 minutes', 5400],
+    ['Hervir 2 minutos, 30 segundos', 150],
+    ['Sacar 1 hora y 30 minutos antes de servir', 5400],
+    ['Reposar 1 hora y 30 minutos más', 5400],
+    ['Hornear 1 hora, 30 minutos más o menos', 5400],
+    ['Hervir dos minutos y medio', 150],
+  ])('one time written in two parts: %s → %i s', (text, seconds) => {
+    expect(parseStepDurationSeconds(text)).toBe(seconds)
+  })
+
+  it.each([
+    ['Hornear cuarenta y cinco minutos', 2700],
+    ['Cuarenta y Cinco minutos de horno', 2700],
+    ['Hornear cuarenta minutos', 2400],
+    ['Hornear treinta y un minutos', 1860],
+    ['Hornear cincuenta y cinco minutos', 3300],
+    ['Hervir doce minutos', 720],
+    ['Hervir dieciséis minutos', 960],
+    ['Hervir dieciseis minutos', 960],
+    ['Hornear veinticinco minutos', 1500],
+    ['Hornear veintidós minutos', 1320],
+    ['Hornear noventa minutos', 5400],
+    ['Hornear ciento veinte minutos', 7200],
+    ['Hornear treinta y cinco a cuarenta y cinco minutos', 2700],
+    ['Marinar seis horas', 21600],
+  ])('numbers in words: %s → %i s', (text, seconds) => {
+    expect(parseStepDurationSeconds(text)).toBe(seconds)
+  })
+
+  it.each([
+    ['Hornear 1 hora, 10 minutos antes de terminar agregar el queso', 3600],
+    ['Hornear 1 hora, 15 minutos de reposo y servir', 3600],
+    ['Hornear 1 hora, 10 minutos después retirar', 3600],
+    ['Hornear 1 hora, 30 minutos más si hace falta', 3600],
+    ['Hornear 1 hora, luego 30 minutos sin tapa', 3600],
+    ['Cocinar 1 hora tapado, 30 minutos destapado', 3600],
+    ['Cocinar 1 hora, 30 minutos por lado', 3600],
+    ['Hornear 1 hora, 90 minutos si es grande', 3600],
+    ['Hornear 1 hora. 30 minutos en la heladera', 3600],
+    ['Cocinar 20 minutos, 10 minutos por lado', 1200],
+    ['Hervir 5 minutos, 2 horas de heladera', 300],
+  ])('two different times are not added: %s → %i s', (text, seconds) => {
+    expect(parseStepDurationSeconds(text)).toBe(seconds)
+  })
+
   it('stays fast on a huge run of digits or spaces', () => {
     const start = performance.now()
     parseStepDurationSeconds('9'.repeat(100_000))
     parseStepDurationSeconds(`9${' '.repeat(100_000)}`)
     parseStepDurationSeconds('1 a '.repeat(25_000))
+    parseStepDurationSeconds('cuarenta y '.repeat(25_000))
+    parseStepDurationSeconds('ciento '.repeat(25_000))
+    parseStepDurationSeconds(`1 hora${', '.repeat(50_000)}`)
     expect(performance.now() - start).toBeLessThan(500)
   })
 })
